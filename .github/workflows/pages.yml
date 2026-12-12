@@ -1,0 +1,66 @@
+name: Stacje EIPA i publikacja
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3,15 * * *'   # dwa razy na dobę (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Złóż stronę
+        run: |
+          mkdir -p _site/data
+          cp index.html manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png leaflet.js leaflet.css _site/
+
+      - name: Pobierz stacje z EIPA
+        env:
+          EIPA_KEY: ${{ secrets.EIPA_KEY }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          if python3 tools/eipa_build.py _site/data/eipa.json; then
+            echo "Dane EIPA świeże."
+          else
+            echo "::warning::EIPA niedostępna – zostawiam poprzednie dane."
+            curl -fsSL "$PAGES_URL/data/eipa.json" -o _site/data/eipa.json || rm -f _site/data/eipa.json
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # GitHub wyłącza harmonogram po 60 dniach bez aktywności w repozytorium –
+      # raz w miesiącu zapisujemy datę, żeby automat działał bez końca.
+      - name: Podtrzymanie harmonogramu
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%d)" = "01" ] && [ "$(date -u +%H)" -lt 12 ]; then
+            date -u +%F > .keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .keepalive && git commit -m "Podtrzymanie harmonogramu" && git push || true
+          fi

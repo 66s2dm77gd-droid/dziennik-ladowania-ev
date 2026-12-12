@@ -1,0 +1,4 @@
+.netlify/
+data/
+_site/
+__pycache__/

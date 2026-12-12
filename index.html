@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Dziennik ładowania EV</title>
+<meta name="claude:search" content="Aplikacja na telefon do zapisywania sesji ładowania samochodu elektrycznego: ulubione stacje, ceny dynamiczne, abonamenty, mapa publicznych stacji z OpenStreetMap z mocą ładowarek i raport miejsc ładowania za miesiąc, kwartał, rok lub dowolny zakres. Kobaltowa tarcza baterii z szacunkiem kWh i kosztu na żywo, historia po miesiącach, statystyki kosztów. Dziennik ładowania EV instalowany jak aplikacja (PWA).">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4a6382" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#2b3a4e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ładowanie EV">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f4f1,#0b0c12);--card:light-dark(#fff,#161821);--ink:light-dark(#10121c,#eef0f6);--mut:light-dark(#5f6375,#9297a9);--line:light-dark(#e3e3dd,#262935);
+--cob:light-dark(#4a6382,#2b3a4e);--cobink:light-dark(#3f5775,#a9bdd5);--cobsoft:light-dark(#e5eaf0,#1f2935);
+--hot:#c2704b;--hotink:light-dark(#a35a37,#e3a17f);--hotsoft:light-dark(#f5e9e2,#33241c);
+--r:18px;--narrow:75%}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:0;line-height:1.05;font-weight:750}
+h2{font-size:24px;font-stretch:90%}
+.num{font-stretch:var(--narrow);font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:-.01em}
+.wrap{max-width:820px;margin:0 auto;padding:0 18px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.btn{min-height:48px;padding:12px 22px;border-radius:999px;border:0;font-weight:700;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.hot{background:var(--hot);color:#fff;box-shadow:none}
+.btn.ink{background:var(--ink);color:var(--bg);box-shadow:none}
+.btn.sm{min-height:44px;padding:8px 16px;font-size:14px}
+.link{border:0;background:none;color:var(--cobink);font-weight:700;padding:10px 4px;min-height:44px}
+label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;min-height:48px;padding:10px 12px;width:100%}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--cobink);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--cobink) 25%,transparent)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.full{grid-column:1/-1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hint{color:var(--mut);font-size:14px;font-weight:400;margin:0}
+section[hidden],[hidden]{display:none!important}
+
+/* ---------- hero ---------- */
+.hero{background:var(--cob);color:#fff;padding:calc(env(safe-area-inset-top) + 28px) 0 22px;border-radius:0 0 32px 32px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-30% -30% auto 35%;height:460px;background:radial-gradient(closest-side,rgba(255,255,255,.13),transparent);pointer-events:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:18px;font-stretch:90%}
+.brand svg{width:26px;height:26px}
+.brand small{display:block;font-size:13px;font-weight:500;opacity:.75;font-stretch:100%}
+.gear{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#fff}
+.gear svg{width:22px;height:22px}
+.stage{display:grid;grid-template-columns:min(44vw,190px) minmax(0,1fr);align-items:center;gap:16px;margin-top:8px;position:relative}
+.dial{width:100%;aspect-ratio:1;display:block}
+.dial .t{stroke:rgba(255,255,255,.22);stroke-width:6;stroke-linecap:round}
+.dial .t.on{stroke:#fff}
+.dial .t.est{stroke:#ffb08f}
+.dial .t.go{stroke:var(--hot);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.dial text{fill:#fff;font-family:Archivo,sans-serif;font-stretch:75%}
+.info{display:grid;gap:4px;font-size:14px;color:rgba(255,255,255,.82)}
+.info .big{font-size:clamp(30px,9vw,44px);line-height:1;color:#fff}
+.info .nm{font-size:19px;font-weight:700;color:#fff;line-height:1.15;font-stretch:92%}
+.info .est{display:grid;gap:2px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.2)}
+.info .est b{color:#fff;font-size:22px}
+.slider{display:grid;gap:0;color:#fff;font-size:14px;margin-top:10px;position:relative}
+.slider span{display:flex;justify-content:space-between;color:rgba(255,255,255,.85)}
+.slider span b{color:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;min-height:44px;box-shadow:none!important}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,#fff var(--p,20%),rgba(255,255,255,.25) var(--p,20%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:rgba(255,255,255,.25)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:#fff}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:#fff;border:6px solid var(--hot);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:6px solid var(--hot)}
+.acts{display:grid;gap:10px;margin-top:14px;position:relative}
+.hero .btn.hot{font-size:18px;min-height:56px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.hero .btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.hero .link{color:#fff;opacity:.85;text-decoration:underline;text-underline-offset:3px;font-weight:500;justify-self:center}
+.nowprice{color:#fff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;font-size:14px;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 8px 8px 14px}
+.nowprice input{background:#fff;color:#10121c;border:0;width:7.5em;text-align:right;font-weight:700}
+.hero .strip{margin-top:6px}
+.extra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:end;margin:4px 0 6px}
+.extra label{color:rgba(255,255,255,.85);font-weight:600}
+.extra input{background:rgba(255,255,255,.14);border:0;color:#fff;font-weight:700}
+.extra input::placeholder{color:rgba(255,255,255,.55);font-weight:500}
+.extra p{margin:0;font-size:13px;line-height:1.35;color:rgba(255,255,255,.75)}
+.formsec{font-size:19px;font-stretch:90%;margin-top:6px;padding-top:16px;border-top:1.5px solid var(--line);color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.lbl{font-size:14px;font-weight:600;color:var(--mut)}
+.seg.wx{display:flex;flex-wrap:wrap;border-radius:18px;justify-self:start}
+
+/* ---------- strip ---------- */
+.sec{margin-top:30px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 18px 8px;margin:0 -18px;scrollbar-width:none;position:relative}
+.strip::-webkit-scrollbar{display:none}
+.st{flex:0 0 150px;scroll-snap-align:start;text-align:left;border:0;border-radius:16px;padding:12px;display:grid;gap:4px;align-content:start;min-height:118px;background:rgba(255,255,255,.11);color:#fff;transition:transform .15s,background .15s}
+.st[aria-pressed=true]{background:#fff;color:#10121c;transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.st strong{font-size:15.5px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+.st .price{font-size:26px;line-height:1;margin-top:auto}
+.st .price small{font-size:12px;font-weight:500;opacity:.7;font-stretch:100%;margin-left:3px}
+.st.add{place-items:center;text-align:center;font-weight:700;background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+.st.add svg{width:26px;height:26px}
+.st:not([aria-pressed=true]) .kind{background:rgba(255,255,255,.18);color:#fff}
+.st[aria-pressed=true] .kind{background:#e5eaf0;color:#3f5775}
+.st[aria-pressed=true] .kind.dc{background:#f5e9e2;color:#a35a37}
+.st[aria-pressed=true] .kind.dom{background:#eeeeea;color:#10121c}
+.st .pw{font-size:12px;opacity:.75;margin-left:auto;font-weight:600}
+.tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.kind{font-size:11.5px;font-weight:800;letter-spacing:.02em;padding:3px 8px;border-radius:999px;background:var(--bg);color:var(--ink)}
+.kind.ac{background:var(--cobsoft);color:var(--cobink)}
+.kind.dc{background:var(--hotsoft);color:var(--hotink)}
+.chip{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;box-shadow:inset 0 0 0 1.3px currentColor;color:var(--mut)}
+.chip.sub{color:var(--cobink)}.chip.dyn{color:var(--hotink)}
+.star{width:14px;height:14px;color:var(--hot)}
+
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--hotsoft);border-radius:var(--r);padding:14px 16px;margin-top:22px}
+.banner b{display:block;font-size:17px}
+.banner span{font-size:14px;color:var(--mut)}
+
+/* ---------- figures ---------- */
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line)}
+.figs div{padding:16px 14px}
+.figs div+div{border-left:1.5px solid var(--line)}
+.figs span{display:block;font-size:13px;color:var(--mut)}
+.figs strong{display:block;font-size:clamp(28px,8vw,42px);line-height:1.05;margin:4px 0 2px}
+.figs em{font-style:normal;font-size:13px;color:var(--mut);line-height:1.3;display:block}
+
+/* ---------- sessions ---------- */
+.list{list-style:none;margin:0;padding:0;background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
+.list li+li{border-top:1.5px solid var(--line)}
+.sess{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:14px 16px;min-height:72px}
+.sess:active{background:var(--bg)}
+.day{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--bg);line-height:1}
+.day b{font-size:22px}
+.day small{font-size:11px;color:var(--mut);font-weight:600}
+.sess .who{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sess .m{font-size:13.5px;color:var(--mut);margin-top:2px;display:block}
+.sess .v{text-align:right}
+.sess .v b{display:block;font-size:22px;line-height:1.1}
+.sess .v span{font-size:13.5px;color:var(--mut)}
+.mon{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:26px 2px 10px}
+.mon h3{font-size:20px;font-stretch:90%;text-transform:capitalize}
+.mon span{font-size:16px;color:var(--mut)}
+.empty{padding:26px 18px;color:var(--mut);text-align:center}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;box-shadow:inset 0 0 0 1.5px var(--line);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button,.seg label{flex:none;border:0;background:none;min-height:40px;padding:8px 13px;border-radius:999px;font-weight:700;font-size:14px;color:var(--mut);display:flex;align-items:center;cursor:pointer}
+.seg [aria-pressed=true],.seg label:has(input:checked){background:var(--ink);color:var(--bg)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label:has(input:focus-visible){outline:3px solid var(--hot)}
+
+/* ---------- station cards ---------- */
+.stcard{background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);padding:16px;display:grid;gap:12px;border-top:6px solid var(--ink)}
+.stcard.ac{border-top-color:var(--cobink)}.stcard.dc{border-top-color:var(--hot)}
+.stcard+.stcard{margin-top:12px}
+.stcard header{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.stcard h3{font-size:21px;font-stretch:90%}
+.stcard .addr{font-size:13.5px;color:var(--mut);margin-top:3px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;color:var(--mut)}
+.kv b{display:block;color:var(--ink);font-size:21px;line-height:1.2}
+.subbox{background:var(--cobsoft);border-radius:14px;padding:12px 14px;display:grid;gap:8px;font-size:14px}
+.subbox p{margin:0}
+.meter{height:10px;border-radius:10px;background:color-mix(in srgb,var(--cobink) 18%,transparent);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--cobink);border-radius:10px}
+.meter.ok i{background:var(--hot)}
+.iconbtn{border:0;background:var(--bg);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+.iconbtn svg{width:20px;height:20px}
+.iconbtn[aria-pressed=true]{color:var(--hot)}
+.geo{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.geo svg{width:15px;height:15px;flex:none}
+
+/* ---------- map ---------- */
+.mapwrap{position:relative;margin-top:16px}
+#map{height:min(66vh,600px);border-radius:var(--r);overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--line);background:var(--card);z-index:0}
+.mapctl{position:absolute;top:10px;right:10px;z-index:500;display:grid;gap:8px;justify-items:end}
+.mapctl button{border:0;min-height:44px;padding:8px 14px;border-radius:999px;background:var(--card);color:var(--ink);font-weight:700;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;gap:6px;align-items:center}
+.mapctl button svg{width:18px;height:18px}
+.mapctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mapmsg{position:absolute;left:10px;right:64px;top:10px;z-index:500;background:var(--card);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);text-align:center}
+.maplg{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--mut);margin-top:10px}
+.maplg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.maplg i.sq{border-radius:4px}
+.pdot{width:16px;height:16px;border-radius:50%;border:4px solid #4a6382;box-shadow:0 0 0 2px #fff,0 1px 5px rgba(0,0,0,.35);background:#fff}
+.pdot.dc{border-color:var(--hot)}
+.pin{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:#10121c;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);color:#fff}
+.pin.ac{background:#4a6382}.pin.dc{background:var(--hot)}
+.pin svg{width:16px;height:16px}
+.bub{display:grid;place-items:center;border-radius:50%;background:rgba(194,112,75,.85);color:#fff;font:800 16px/1 Archivo,sans-serif;font-stretch:75%;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25)}
+.leaflet-container{font:inherit;background:var(--card)}
+.leaflet-popup-content-wrapper{border-radius:16px;background:var(--card);color:var(--ink)}
+.leaflet-popup-tip{background:var(--card)}
+.leaflet-popup-content{margin:14px 16px;font-size:14px;line-height:1.45;min-width:200px}
+.pop b{display:block;font-size:16.5px;line-height:1.2;margin:6px 0 2px}
+.pop .m{color:var(--mut)}
+.pop .p{font-size:20px;margin:6px 0 0;display:block}
+.mapwrap.popup .mapctl,.mapwrap.popup .mapmsg{opacity:0;pointer-events:none}
+.mapctl,.mapmsg{transition:opacity .15s}
+.pop button{margin-top:10px;width:100%}
+.leaflet-control-attribution{font-size:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+
+/* ---------- report ---------- */
+.period{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}
+.period h3{font-size:clamp(24px,7vw,32px);font-stretch:85%;text-align:center;flex:1}
+.rank{list-style:none;margin:0;padding:0;background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
+.rank li+li{border-top:1.5px solid var(--line)}
+.rank button{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:14px 16px}
+.rank .n{font-size:30px;line-height:1;color:var(--mut)}
+.rank li:first-child .n{color:var(--hot)}
+.rank .nm{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rank .tr{height:8px;border-radius:8px;background:var(--bg);margin:8px 0 4px;overflow:hidden}
+.rank .tr i{display:block;height:100%;border-radius:8px;background:var(--hot)}
+.rank .m{font-size:13.5px;color:var(--mut)}
+.rank .v{text-align:right}
+.rank .v b{display:block;font-size:26px;line-height:1}
+.rank .v span{font-size:12.5px;color:var(--mut)}
+
+/* ---------- stats ---------- */
+.bars{display:grid;gap:10px;background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);padding:16px}
+.bar{display:grid;grid-template-columns:3.6em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:22px;display:flex;border-radius:6px;overflow:hidden;background:var(--bg)}
+.bar .tr i{display:block;height:100%}
+.bar>span:last-child{text-align:right;font-size:16px}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mut);margin-top:4px}
+.lg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.split{display:flex;height:40px;border-radius:12px;overflow:hidden;gap:3px}
+.split i{display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:14px}
+
+/* ---------- nav ---------- */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 6px}
+nav button{border:0;background:none;min-height:64px;font-size:12px;font-weight:600;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:3px;padding:0}
+nav svg{width:24px;height:24px}
+nav [aria-current=true]{color:var(--cobink)}
+nav [aria-current=true] svg{stroke-width:2.4}
+
+/* ---------- sheets ---------- */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92dvh;border-radius:26px 26px 0 0;background:var(--card);color:var(--ink);box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(10,12,30,.55)}
+dialog[open]{animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog form{padding:10px 20px calc(20px + env(safe-area-inset-bottom))}
+.grab{width:44px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 14px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}
+.sheethead h2{font-size:26px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.calc{margin-top:12px;font-size:14px;color:var(--mut);display:flex;gap:6px 14px;flex-wrap:wrap}
+.calc b{color:var(--ink)}
+.dynnote{font-size:13px;color:var(--hotink);font-weight:600;margin:0}
+.check{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:16px;font-weight:600;min-height:48px}
+.check input{width:24px;height:24px;min-height:0;accent-color:var(--cob)}
+fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;z-index:2000;opacity:0;transition:.2s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.pagehead{padding:calc(env(safe-area-inset-top) + 34px) 0 4px}
+.pagehead h1{font-size:clamp(34px,9vw,48px);font-stretch:80%}
+.pagehead p{margin:6px 0 0;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ ŁADUJ ============ -->
+<section id="v-now">
+  <div class="hero">
+    <div class="wrap">
+      <div class="top">
+        <div class="brand"><svg viewBox="0 0 24 24" fill="#fff"><path d="M13.5 2 5 13.5h6L10 22l9-12.5h-6.2z"/></svg><div>Ładowanie<small id="carName">dziennik sesji</small></div></div>
+        <button class="gear" id="btnSet" aria-label="Ustawienia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      </div>
+      <div class="stage">
+        <svg class="dial" id="dial" viewBox="0 0 240 240" role="img" aria-label="Poziom baterii"></svg>
+        <div class="info" id="info"></div>
+      </div>
+      <div id="heroBody"></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div id="banner"></div>
+    <div class="sec">
+      <div class="sechead"><h2 id="monTitle">Ten miesiąc</h2><button class="link" data-go="stat">Statystyki</button></div>
+      <div class="figs" id="figNow"></div>
+    </div>
+    <div class="sec">
+      <div class="sechead"><h2>Ostatnie ładowania</h2><button class="link" data-go="hist">Wszystkie</button></div>
+      <ul class="list" id="recent"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MAPA ============ -->
+<section id="v-map" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1>Mapa</h1><p>Twoje miejsca ładowania i publiczne stacje z ceną z oficjalnego rejestru EIPA.</p></div>
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div class="mapctl">
+        <button id="btnPub" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13.5 2 5 13.5h6L10 22l9-12.5h-6.2z"/></svg>Publiczne</button>
+        <button id="btnLocate" aria-label="Pokaż moją lokalizację"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Ja</button>
+      </div>
+      <div class="mapmsg" id="mapMsg" hidden></div>
+    </div>
+    <div class="maplg"><span><i style="background:#c2704b;width:16px;height:16px;vertical-align:-3px"></i>Twoje ładowania w okresie</span><span><i class="sq" style="background:#10121c"></i>Twoje stacje</span><span><i style="background:#fff;border:3px solid #4a6382"></i>Publiczna AC</span><span><i style="background:#fff;border:3px solid #c2704b"></i>Publiczna DC</span></div>
+
+    <div class="sec">
+      <div class="sechead"><h2>Gdzie ładowałeś</h2><button class="link" id="btnCopyRep">Kopiuj</button></div>
+      <div class="seg" id="pMode"><button data-m="m" aria-pressed="true">Miesiąc</button><button data-m="q" aria-pressed="false">Kwartał</button><button data-m="y" aria-pressed="false">Rok</button><button data-m="c" aria-pressed="false">Zakres</button><button data-m="a" aria-pressed="false">Całość</button></div>
+      <div class="period" id="pNav"><button class="iconbtn" id="pPrev" aria-label="Poprzedni okres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h3 id="pLabel"></h3><button class="iconbtn" id="pNext" aria-label="Następny okres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="grid" id="pCustom" hidden style="margin:0 0 14px"><label>Od<input type="date" id="pFrom"></label><label>Do<input type="date" id="pTo"></label></div>
+      <div class="figs" id="figRep"></div>
+      <ol class="rank" id="rank" style="margin-top:14px"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STACJE ============ -->
+<section id="v-st" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1>Stacje</h1><p>Ulubione pokazują się na górze ekranu ładowania. Publiczne dodasz z mapy.</p></div>
+    <div class="row" style="margin:18px 0"><button class="btn hot" id="btnAddSt">Dodaj stację</button><button class="btn" data-go="map">Znajdź na mapie</button></div>
+    <div id="stList"></div>
+  </div>
+</section>
+
+<!-- ============ HISTORIA ============ -->
+<section id="v-hist" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1>Historia</h1><p id="histSum"></p></div>
+    <div class="filters">
+      <div class="seg" id="fKind"><button data-k="" aria-pressed="true">Wszystkie</button><button data-k="dom" aria-pressed="false">Dom</button><button data-k="ac" aria-pressed="false">AC</button><button data-k="dc" aria-pressed="false">DC</button></div>
+      <input id="fText" type="search" placeholder="Szukaj stacji lub notatki" aria-label="Szukaj" style="flex:1 1 180px;width:auto;border-radius:999px;background:var(--card)">
+    </div>
+    <div id="histList"></div>
+    <div class="row" style="margin-top:20px"><button class="btn" id="btnManual2">Dopisz sesję ręcznie</button></div>
+  </div>
+</section>
+
+<!-- ============ STATYSTYKI ============ -->
+<section id="v-stat" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1>Statystyki</h1><p>Wszystkie koszty liczone razem z abonamentami.</p></div>
+    <div class="sec"><div class="figs" id="figAll"></div></div>
+    <div class="sec"><div class="sechead"><h2>Gdzie ładujesz</h2><button class="link" data-go="map">Mapa miejsc</button></div><div id="splitBox"></div></div>
+    <div class="sec"><div class="sechead"><h2>Koszt miesięcznie</h2></div><div class="bars" id="barsCost"></div></div>
+    <div class="sec"><div class="sechead"><h2>Energia miesięcznie</h2></div><div class="bars" id="barsKwh"></div></div>
+    <div class="sec" id="subSec"><div class="sechead"><h2>Czy abonamenty się opłacają</h2></div><div id="subList"></div></div>
+  </div>
+</section>
+
+<nav><div class="wrap">
+  <button data-v="now" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13.5 2 5 13.5h6L10 22l9-12.5h-6.2z"/></svg>Ładuj</button>
+  <button data-v="map" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Mapa</button>
+  <button data-v="st" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M10.5 6.5 8.5 10h3l-2 3.5"/></svg>Stacje</button>
+  <button data-v="hist" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Historia</button>
+  <button data-v="stat" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Statystyki</button>
+</div></nav>
+
+<!-- ============ SESJA ============ -->
+<dialog id="dlg">
+  <form id="sessForm" method="dialog">
+    <div class="grab"></div>
+    <div class="sheethead"><h2 id="dlgTitle">Zapisz ładowanie</h2><button type="button" class="iconbtn" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="grid">
+      <label class="full">Stacja<select id="eSt"></select></label>
+      <label class="nost">Rodzaj<select id="ePlace"><option value="dom">Dom</option><option value="ac">AC publiczna</option><option value="dc">DC szybka</option></select></label>
+      <label class="nost">Miejsce<input id="eLoc" placeholder="np. parking pod pracą"></label>
+      <label>Początek<input id="eStart" type="datetime-local" required></label>
+      <label>Koniec<input id="eEnd" type="datetime-local"></label>
+      <label>Bateria od (%)<input id="eSocF" type="number" inputmode="numeric" min="0" max="100"></label>
+      <label>Bateria do (%)<input id="eSocT" type="number" inputmode="numeric" min="0" max="100"></label>
+      <label>Energia (kWh)<input id="eKwh" type="number" inputmode="decimal" step="0.01"></label>
+      <label>Cena (zł/kWh)<input id="ePrice" type="number" inputmode="decimal" step="0.01"></label>
+      <p class="dynnote full" id="eDyn" hidden>Taryfa dynamiczna – wpisz cenę z aplikacji operatora lub z paragonu.</p>
+      <label>Koszt (zł)<input id="eCost" type="number" inputmode="decimal" step="0.01"></label>
+      <h3 class="full formsec">Samochód i warunki<button type="button" class="link" id="eWxNow" style="font-size:14px">Pobierz pogodę teraz</button></h3>
+      <label>Licznik (km)<input id="eOdo" type="number" inputmode="numeric" step="any"></label>
+      <label>Temperatura (°C)<input id="eTemp" type="number" inputmode="decimal" step="0.1"></label>
+      <div class="full" style="display:grid;gap:6px"><span class="lbl">Pogoda</span><div class="seg wx" id="eWx"><button type="button" data-w="slonce" aria-pressed="false">Słonecznie</button><button type="button" data-w="chmury" aria-pressed="false">Pochmurno</button><button type="button" data-w="deszcz" aria-pressed="false">Deszcz</button><button type="button" data-w="snieg" aria-pressed="false">Śnieg</button><button type="button" data-w="mgla" aria-pressed="false">Mgła</button><button type="button" data-w="burza" aria-pressed="false">Burza</button></div></div>
+      <label class="full">Notatka<textarea id="eNote"></textarea></label>
+    </div>
+    <div class="calc" id="eCalc"></div>
+    <div class="foot"><button type="button" class="link" id="btnDel" style="color:var(--hotink)">Usuń sesję</button><button class="btn hot" id="btnSave" style="min-width:160px">Zapisz</button></div>
+  </form>
+</dialog>
+
+<!-- ============ STACJA ============ -->
+<dialog id="dlgSt">
+  <form id="stForm" method="dialog">
+    <div class="grab"></div>
+    <div class="sheethead"><h2 id="stTitle">Nowa stacja</h2><button type="button" class="iconbtn" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="grid">
+      <label class="full">Nazwa<input id="tName" required placeholder="np. GreenWay Galeria Bałtycka"></label>
+      <label>Rodzaj<select id="tPlace"><option value="dom">Dom</option><option value="ac">AC publiczna</option><option value="dc">DC szybka</option></select></label>
+      <label>Moc (kW)<input id="tPower" type="number" inputmode="decimal" step="0.1" placeholder="np. 22"></label>
+      <label class="full">Operator / adres<input id="tAddr" placeholder="opcjonalnie"></label>
+      <div class="full" style="display:grid;gap:6px"><span style="font-size:14px;font-weight:600;color:var(--mut)">Taryfa</span>
+        <div class="seg" style="justify-self:start"><label><input type="radio" name="tTar" value="stala" checked>Stała cena</label><label><input type="radio" name="tTar" value="dyn">Dynamiczna</label></div></div>
+      <label class="full"><span id="tPriceLbl">Cena (zł/kWh)</span><input id="tPrice" type="number" inputmode="decimal" step="0.01"></label>
+      <div class="full row" style="justify-content:space-between"><span class="geo" id="tGeo"></span><span class="row"><button type="button" class="btn sm" id="tGeoBtn">Ustaw moją lokalizację</button><button type="button" class="link" id="tGeoDel" style="color:var(--hotink)">Usuń</button></span></div>
+      <label class="check full"><input type="checkbox" id="tFav">Ulubiona – pokazuj na górze</label>
+      <label class="check full"><input type="checkbox" id="tSub">Mam tu abonament miesięczny</label>
+      <fieldset class="full grid" id="tSubBox">
+        <label>Opłata (zł/mies.)<input id="tFee" type="number" inputmode="decimal" step="0.01"></label>
+        <label>Cena bez abonamentu<input id="tNoSub" type="number" inputmode="decimal" step="0.01" placeholder="zł/kWh"></label>
+        <label>Od miesiąca<input id="tFrom" type="month"></label>
+        <label>Do miesiąca<input id="tTo" type="month"></label>
+        <p class="hint full">Opłata doliczana jest do kosztów każdego miesiąca. „Do” zostaw puste, jeśli abonament trwa. Cena bez abonamentu pozwala policzyć, czy się opłaca.</p>
+      </fieldset>
+    </div>
+    <div class="foot"><button type="button" class="link" id="btnDelSt" style="color:var(--hotink)">Usuń stację</button><button class="btn hot" style="min-width:160px">Zapisz stację</button></div>
+  </form>
+</dialog>
+
+<!-- ============ USTAWIENIA ============ -->
+<dialog id="dlgSet">
+  <form method="dialog">
+    <div class="grab"></div>
+    <div class="sheethead"><h2>Ustawienia</h2><button type="button" class="iconbtn" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="grid">
+      <label class="full">Samochód<input id="cName" placeholder="np. Kia EV6"></label>
+      <label>Pojemność baterii (kWh)<input id="cCap" type="number" inputmode="decimal" step="0.1"></label>
+      <label>Dom – domyślna cena<input id="pDom" type="number" inputmode="decimal" step="0.01"></label>
+      <label>AC – domyślna cena<input id="pAc" type="number" inputmode="decimal" step="0.01"></label>
+      <label>DC – domyślna cena<input id="pDc" type="number" inputmode="decimal" step="0.01"></label>
+      <label class="check full"><input type="checkbox" id="cGeo">Zapisuj lokalizację przy starcie ładowania</label>
+    </div>
+    <p class="hint" style="margin-top:10px">Pojemność baterii pozwala wyliczyć kWh z różnicy procentów i szacować ładowanie na żywo. Lokalizacja rozpoznaje Twoją stację i tworzy mapę miejsc ładowania – zostaje tylko na telefonie.</p>
+    <h3 style="margin:24px 0 8px;font-size:18px">Kopia danych</h3>
+    <p class="hint">Dane są zapisane tylko na tym telefonie. Rób kopię co jakiś czas.</p>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn ink" id="btnCsv">Eksport CSV</button>
+      <button type="button" class="btn" id="btnJson">Kopia zapasowa</button>
+      <button type="button" class="btn" id="btnCopy">Kopiuj CSV</button>
+      <label class="btn" style="display:inline-flex;align-items:center;color:var(--ink);font-size:16px;font-weight:700">Wczytaj kopię<input id="fileIn" type="file" accept=".json,application/json" hidden></label>
+    </div>
+    <h3 style="margin:24px 0 8px;font-size:18px">Instalacja</h3>
+    <p class="hint" id="installHint">Android (Chrome): menu ⋮ → „Zainstaluj aplikację”. iPhone (Safari): Udostępnij → „Do ekranu początkowego”.</p>
+    <button type="button" class="btn hot" id="btnInstall" style="margin-top:12px" hidden>Zainstaluj aplikację</button>
+    <p class="hint" style="margin-top:18px">Mapa: © współtwórcy OpenStreetMap. Stacje publiczne i ceny: EIPA – Ewidencja Infrastruktury Paliw Alternatywnych (UDT), odświeżane codziennie; zapasowo OpenStreetMap. Ceny dotyczą ładowania bez umowy z operatorem. Pogoda: Open-Meteo.com.</p>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K={s:'ev-sesje-v1',c:'ev-ustawienia-v1',a:'ev-aktywne-v1',t:'ev-stacje-v1'};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Nie udało się zapisać na urządzeniu')}};
+let S=load(K.s,[]),C={name:'',cap:null,dom:0.95,ac:1.6,dc:2.6,geo:true,...load(K.c,{})},A=load(K.a,null),T=load(K.t,null);
+let editId=null,editSt=null,stGeo=null,stExt=null,formGeo=null,fromActive=false,sel=C.sel||null,kindF='',curView='now';
+const PL={dom:'Dom',ac:'AC',dc:'DC'},PLL={dom:'Dom',ac:'AC publiczna',dc:'DC szybka'},PW={dom:7.4,ac:11,dc:50};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const pad=n=>String(n).padStart(2,'0');
+const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmt=(n,d=1)=>n==null||isNaN(n)?'–':n.toLocaleString('pl-PL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));return (m>=60?Math.floor(m/60)+' h ':'')+pad(m%60)+' min'};
+const MS=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+const MF=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+const MG=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const ML=['styczniu','lutym','marcu','kwietniu','maju','czerwcu','lipcu','sierpniu','wrześniu','październiku','listopadzie','grudniu'];
+const ROM=['I','II','III','IV'];
+const cap1=s=>s[0].toUpperCase()+s.slice(1);
+const curYM=()=>localISO(new Date()).slice(0,7);
+const nextYM=ym=>{let[y,m]=ym.split('-').map(Number);m++;if(m>12){m=1;y++}return `${y}-${pad(m)}`};
+const cost=s=>s.cost!=null?s.cost:(s.kwh!=null&&s.price!=null?s.kwh*s.price:null);
+const stOf=id=>id?T.find(t=>t.id===id):null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const nses=n=>n===1?'ładowanie':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'ładowania':'ładowań');
+const dist=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*6371e3};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+const getPos=(ms=9000)=>new Promise(res=>{try{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude}),()=>res(null),{enableHighAccuracy:true,timeout:ms,maximumAge:60000})}catch(e){res(null)}});
+const BOLT='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 5 13.5h6L10 22l9-12.5h-6.2z"/></svg>';
+const STAR='<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
+const WX={slonce:'Słonecznie',chmury:'Pochmurno',deszcz:'Deszcz',snieg:'Śnieg',mgla:'Mgła',burza:'Burza'};
+const wxOf=c=>c<=1?'slonce':c<=3?'chmury':c<=48?'mgla':c>=95?'burza':((c>=71&&c<=77)||c===85||c===86)?'snieg':'deszcz';
+async function fetchWx(p,when){try{
+  const ll=`latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}`;
+  const d=when?new Date(when):null,ago=d?(Date.now()-d)/864e5:0;
+  if(!d||ago<0.1){const r=await fetch(`https://api.open-meteo.com/v1/forecast?${ll}&current=temperature_2m,weather_code`);if(!r.ok)return null;const j=await r.json();return {t:Math.round(j.current.temperature_2m*10)/10,c:wxOf(j.current.weather_code)}}
+  const day=when.slice(0,10),base=ago<80?'https://api.open-meteo.com/v1/forecast':'https://archive-api.open-meteo.com/v1/archive';
+  const r=await fetch(`${base}?${ll}&hourly=temperature_2m,weather_code&start_date=${day}&end_date=${day}&timezone=auto`);if(!r.ok)return null;
+  const h=(await r.json()).hourly,i=h.time.indexOf(when.slice(0,13)+':00');const k=i<0?12:i;
+  if(h.temperature_2m[k]==null)return null;return {t:Math.round(h.temperature_2m[k]*10)/10,c:wxOf(h.weather_code[k])};
+}catch(e){return null}}
+const wxTxt=s=>[s.temp!=null?fmt(s.temp,0)+'°C':'',WX[s.wx]||''].filter(Boolean).join(' · ');
+const PINI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+
+// migracja: stacje z dotychczasowych miejsc
+if(!Array.isArray(T)){
+  T=[];const by={};
+  [...S].sort((a,b)=>a.start.localeCompare(b.start)).forEach(s=>{
+    if(!s.loc)return;const k=s.loc.toLowerCase();
+    if(!by[k]){by[k]={id:uid()+T.length,name:s.loc,place:s.place||'ac',addr:'',tariff:'stala',price:s.price??null,fav:false,sub:false};T.push(by[k])}
+    else if(s.price!=null)by[k].price=s.price;
+    s.stationId=by[k].id;
+  });
+  save(K.t,T);save(K.s,S);
+}
+
+// ---------- obliczenia ----------
+const subActive=(t,ym)=>t.sub&&t.fee>0&&t.from&&t.from<=ym&&(!t.to||ym<=t.to)&&ym<=curYM();
+const feesIn=ym=>T.reduce((a,t)=>a+(subActive(t,ym)?t.fee:0),0);
+function monthsBetween(a,b){const r=[];for(let m=a;m<=b;m=nextYM(m))r.push(m);return r}
+function allMonths(){
+  const ms=S.map(s=>s.start.slice(0,7));T.forEach(t=>{if(t.sub&&t.from)ms.push(t.from)});
+  if(!ms.length)return [];const first=ms.sort()[0];return monthsBetween(first<curYM()?first:curYM(),curYM());
+}
+function sum(list){return {kwh:list.reduce((a,s)=>a+(s.kwh||0),0),en:list.reduce((a,s)=>a+(cost(s)||0),0),n:list.length}}
+function month(ym){const x=sum(S.filter(s=>s.start.startsWith(ym)));x.fee=feesIn(ym);x.total=x.en+x.fee;return x}
+function per100(){
+  const o=S.filter(s=>s.odo!=null).sort((a,b)=>a.odo-b.odo);
+  if(o.length<2)return null;const km=o.at(-1).odo-o[0].odo;if(km<=0)return null;
+  const x=sum(S.filter(s=>s.start>o[0].start&&s.start<=o.at(-1).start));
+  const fee=monthsBetween(o[0].start.slice(0,7),o.at(-1).start.slice(0,7)).slice(1).reduce((a,m)=>a+feesIn(m),0);
+  return {zl:(x.en+fee)/km*100,kwh:x.kwh/km*100};
+}
+function stStats(t){const x=sum(S.filter(s=>s.stationId===t.id));x.avg=x.kwh?x.en/x.kwh:null;return x}
+function subCheck(t,ym=curYM()){
+  const x=sum(S.filter(s=>s.stationId===t.id&&s.start.startsWith(ym)));
+  const r={kwh:x.kwh,fee:t.fee||0,eff:x.kwh?(x.en+(t.fee||0))/x.kwh:null};
+  if(t.noSub!=null&&t.price!=null&&t.noSub>t.price){const d=t.noSub-t.price;r.be=r.fee/d;r.net=x.kwh*d-r.fee}
+  return r;
+}
+function orderedSt(){
+  const cnt={};S.forEach(s=>{if(s.stationId)cnt[s.stationId]=(cnt[s.stationId]||0)+1});
+  return [...T].sort((a,b)=>(b.fav-a.fav)||((cnt[b.id]||0)-(cnt[a.id]||0))||a.name.localeCompare(b.name,'pl'));
+}
+const sorted=()=>[...S].sort((a,b)=>b.start.localeCompare(a.start));
+function nearestOwn(p,max=300){let best=null,bd=max;T.forEach(t=>{if(t.lat==null)return;const d=dist(p.lat,p.lon,t.lat,t.lon);if(d<bd){bd=d;best=t}});return best}
+function live(){
+  if(!A)return null;const t=stOf(A.stationId);const pw=t?.power||PW[A.place]||11;
+  const h=Math.max(0,(Date.now()-new Date(A.start))/3.6e6);let batt=pw*h*0.9;
+  let soc=null;if(C.cap&&A.socFrom!=null){batt=Math.min(batt,C.cap*(100-A.socFrom)/100);soc=Math.min(100,Math.round(A.socFrom+batt/C.cap*100))}
+  const grid=batt/0.9;return {pw,kwh:grid,soc,cost:A.price!=null?grid*A.price:null,assumed:!t?.power};
+}
+
+// ---------- tarcza ----------
+function dial(soc,est,charging,sub){
+  const N=40,lit=soc==null?0:Math.round(soc/100*N),el=est==null?lit:Math.max(lit,Math.round(est/100*N));let ticks='';
+  for(let i=0;i<N;i++){
+    const a=(135+i*270/(N-1))*Math.PI/180,c=Math.cos(a),s=Math.sin(a),r1=94,r2=i%5===0?116:110;
+    const cls=i<lit?'t on':i<el?'t est':(charging&&i===el?'t go':'t');
+    ticks+=`<line class="${cls}" x1="${(120+r1*c).toFixed(1)}" y1="${(120+r1*s).toFixed(1)}" x2="${(120+r2*c).toFixed(1)}" y2="${(120+r2*s).toFixed(1)}"/>`;
+  }
+  const v=est??soc;
+  return ticks+`<text x="120" y="136" text-anchor="middle" font-size="${v===100?66:84}" font-weight="700">${v==null?'–':v}<tspan font-size="32" dx="2">%</tspan></text>
+  <text x="120" y="172" text-anchor="middle" font-size="17" font-weight="500" opacity=".8" style="font-stretch:100%">${esc(sub)}</text>`;
+}
+
+// ---------- widoki ----------
+function view(v){
+  curView=v;
+  document.querySelectorAll('body>section').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  const tc=v==='now'?getComputedStyle(document.querySelector('.hero')).backgroundColor:getComputedStyle(document.body).backgroundColor;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=tc);
+  render();scrollTo(0,0);
+  if(v==='map')openMap();
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)view(g.dataset.go)});
+
+function stripCard(t){
+  return `<button class="st" data-st="${esc(t.id)}" aria-pressed="${sel===t.id}">
+    <span class="tags"><span class="kind ${esc(t.place)}">${PL[t.place]}</span>${t.fav?STAR:''}${t.power?`<span class="pw">${fmt(t.power,0)} kW</span>`:''}</span>
+    <strong>${esc(t.name)}</strong>
+    <span class="price num">${t.price!=null?fmt(t.price,2):'–'}<small>${t.tariff==='dyn'?'ostatnio':'zł/kWh'}</small></span></button>`;
+}
+function renderHero(){
+  const last=sorted()[0],hb=$('heroBody'),info=$('info');
+  $('carName').textContent=C.name||'dziennik sesji';
+  if(A){
+    const t=stOf(A.stationId),L=live();
+    $('dial').innerHTML=dial(A.socFrom,L.soc,true,L.soc!=null?'szacunek':'start');
+    info.innerHTML=`<span>Ładowanie trwa</span><span class="big num" id="tick">${dur(Date.now()-new Date(A.start))}</span>
+      <span class="nm">${esc(t?t.name:(A.loc||PLL[A.place]))}</span><span>od ${esc(A.start.slice(11,16))}${A.price!=null?` · ${fmt(A.price,2)} zł/kWh`:''}</span>${wxTxt(A)||A.odo!=null?`<span>${esc([wxTxt(A),A.odo!=null?fmt(A.odo,0)+' km':''].filter(Boolean).join(' · '))}</span>`:''}
+      <span class="est"><span><b class="num">≈ ${fmt(L.kwh,1)} kWh</b>${L.cost!=null?` · <b class="num">≈ ${fmt(L.cost,2)} zł</b>`:''}</span><span>${L.assumed?'przy założonych':'przy'} ${fmt(L.pw,0)} kW</span></span>`;
+    hb.innerHTML=`<div class="acts"><button class="btn hot" id="btnStop">Zakończ i zapisz</button><button class="btn ghost" id="btnCancel">Anuluj sesję</button></div>`;
+    $('btnStop').onclick=()=>{const L=live();openForm({...A,end:localISO(new Date()),estSoc:L.soc,estKwh:L.kwh},true)};
+    $('btnCancel').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){A=null;save(K.a,null);render()}else{b.dataset.sure=1;b.textContent='Na pewno anulować?'}};
+    return;
+  }
+  const soc=+(hb.dataset.soc??last?.socTo??20);
+  const t=stOf(sel);
+  $('dial').innerHTML=dial(soc,null,false,'bateria teraz');
+  info.innerHTML=t?`<span class="tags"><span class="kind" style="background:#fff;color:${t.place==='dc'?'#a35a37':t.place==='ac'?'#4a6382':'#10121c'}">${PLL[t.place]}</span></span>
+      <span class="nm">${esc(t.name)}</span>
+      <span class="big num">${t.price!=null?fmt(t.price,2):'–'}</span><span>zł/kWh${t.tariff==='dyn'?' · taryfa dynamiczna':''}${t.power?` · ${fmt(t.power,0)} kW`:''}</span>`
+    :`<span class="nm">Gdzie ładujesz?</span><span>Wybierz stację poniżej. Jeśli stacja ma zapisaną lokalizację, rozpoznam ją przy starcie.</span>`;
+  const L=orderedSt(),lastOdo=S.filter(s=>s.odo!=null).sort((a,b)=>b.odo-a.odo)[0]?.odo;
+  hb.innerHTML=`<label class="slider"><span><b>Bateria teraz</b><b class="num" id="socV">${soc}%</b></span><input type="range" id="sSoc" min="0" max="100" value="${soc}" style="--p:${soc}%" aria-label="Bateria teraz w procentach"></label>
+    <div class="extra"><label>Licznik (km)<input id="sOdo" type="number" inputmode="numeric" step="any" placeholder="${lastOdo!=null?'ost. '+lastOdo:'opcjonalnie'}"></label><p>${C.geo?'Temperatura i pogoda zapiszą się same przy starcie.':'Pogodę wpiszesz przy zapisie sesji.'}</p></div>
+    <div class="strip" id="strip">${L.map(stripCard).join('')}<button class="st add" id="stripAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Dodaj stację</button></div>
+    <div class="acts">${t&&t.tariff==='dyn'?`<label class="nowprice">Cena teraz (taryfa dynamiczna)<input id="sPrice" type="number" inputmode="decimal" step="0.01" value="${t.price??''}" aria-label="Cena teraz zł za kWh"></label>`:''}
+    <button class="btn hot" id="btnStart">Start ładowania</button><button type="button" class="link" id="btnManual">lub dopisz zakończoną sesję</button></div>`;
+  const r=$('sSoc');
+  r.oninput=()=>{hb.dataset.soc=r.value;r.style.setProperty('--p',r.value+'%');$('socV').textContent=r.value+'%';$('dial').innerHTML=dial(+r.value,null,false,'bateria teraz')};
+  $('stripAdd').onclick=()=>openSt(null);
+  const s=$('strip').querySelector('[aria-pressed=true]');if(s)$('strip').scrollLeft=Math.max(0,s.offsetLeft-18);
+  $('btnStart').onclick=start;
+  $('btnManual').onclick=manual;
+}
+function start(){
+  const t=stOf(sel),r=$('sSoc');const pr=$('sPrice')?num($('sPrice').value):(t?t.price:null);
+  A={start:localISO(new Date()),socFrom:+r.value,stationId:t?t.id:null,place:t?t.place:'ac',loc:t?t.name:'',price:pr,odo:num($('sOdo').value)};
+  if(t&&t.tariff==='dyn'&&pr!=null){t.price=pr;save(K.t,T)}
+  delete $('heroBody').dataset.soc;save(K.a,A);render();toast('Start zapisany – możesz zamknąć aplikację');
+  if(C.geo)getPos().then(p=>{
+    if(!p||!A)return;A.lat=p.lat;A.lon=p.lon;
+    fetchWx(p).then(w=>{if(w&&A){A.temp=w.t;A.wx=w.c;save(K.a,A);renderHero()}});
+    if(!A.stationId){const n=nearestOwn(p);if(n){Object.assign(A,{stationId:n.id,place:n.place,loc:n.name,price:n.price});toast('Rozpoznano stację: '+n.name)}}
+    else if(t&&t.lat==null){t.lat=p.lat;t.lon=p.lon;save(K.t,T)}
+    save(K.a,A);render();
+  });
+}
+function renderBanner(){
+  const d=new Date(),b=$('banner');
+  if(d.getDate()>10){b.innerHTML='';return}
+  const pm=new Date(d.getFullYear(),d.getMonth()-1,1);const ym=`${pm.getFullYear()}-${pad(pm.getMonth()+1)}`;
+  if(!S.some(s=>s.start.startsWith(ym))){b.innerHTML='';return}
+  const chips=[`<button class="btn sm ink" data-rep="m">${cap1(MF[pm.getMonth()])}</button>`];
+  if(d.getMonth()%3===0)chips.push(`<button class="btn sm" data-rep="q">${ROM[Math.floor(pm.getMonth()/3)]} kwartał</button>`);
+  if(d.getMonth()===0)chips.push(`<button class="btn sm" data-rep="y">Rok ${pm.getFullYear()}</button>`);
+  b.innerHTML=`<div class="banner"><div><b>Podsumowanie gotowe</b><span>Zobacz, gdzie ładowałeś w ${ML[pm.getMonth()]} i ile to kosztowało.</span></div><div class="row">${chips.join('')}</div></div>`;
+}
+$('banner').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(!b)return;
+  const d=new Date(),pm=new Date(d.getFullYear(),d.getMonth()-1,1);
+  P={m:b.dataset.rep,y:pm.getFullYear(),i:b.dataset.rep==='q'?Math.floor(pm.getMonth()/3):pm.getMonth(),from:P.from,to:P.to};fitNext=true;view('map')});
+function renderNow(){
+  renderHero();renderBanner();
+  const ym=curYM(),m=month(ym),p=per100();
+  $('monTitle').textContent=cap1(MF[+ym.slice(5)-1]);
+  $('figNow').innerHTML=`<div><span>Energia</span><strong class="num">${fmt(m.kwh,0)}</strong><em>kWh · ${m.n} ${nses(m.n)}</em></div>
+    <div><span>Koszt</span><strong class="num">${fmt(m.total,0)}</strong><em>zł${m.fee?`<br>w tym abon. ${fmt(m.fee,0)}`:''}</em></div>
+    <div><span>${p?'Na 100 km':'Średnio'}</span><strong class="num">${p?fmt(p.zl,1):(m.kwh?fmt(m.total/m.kwh,2):'–')}</strong><em>${p?'zł':'zł/kWh'}</em></div>`;
+  const R=sorted().slice(0,3);
+  $('recent').innerHTML=R.length?R.map(sessRow).join(''):'<li class="empty">Tu pojawią się Twoje ładowania.</li>';
+}
+function sessRow(s){
+  const t=stOf(s.stationId),c=cost(s),d=s.start;
+  const meta=[s.socFrom!=null&&s.socTo!=null?`${s.socFrom} → ${s.socTo}%`:'',s.end?dur(new Date(s.end)-new Date(s.start)):'',s.price!=null?fmt(s.price,2)+' zł/kWh':'',wxTxt(s),s.odo!=null?fmt(s.odo,0)+' km':''].filter(Boolean).join(' · ');
+  return `<li><button class="sess" data-id="${esc(s.id)}"><span class="day"><b class="num">${esc(d.slice(8,10))}</b><small>${MS[+d.slice(5,7)-1]}</small></span>
+    <span><span class="who"><span class="kind ${esc(s.place)}">${PL[s.place]||''}</span>${esc(t?t.name:(s.loc||PLL[s.place]))}</span><span class="m">${esc(meta)}${s.note?' · '+esc(s.note):''}</span></span>
+    <span class="v"><b class="num">${fmt(s.kwh,1)}</b><span>kWh · ${c==null?'–':fmt(c,2)+' zł'}</span></span></button></li>`;
+}
+function renderHist(){
+  const q=$('fText').value.trim().toLowerCase();
+  const L=sorted().filter(s=>(!kindF||s.place===kindF)&&(!q||((stOf(s.stationId)?.name||s.loc||'')+' '+(s.note||'')).toLowerCase().includes(q)));
+  const all=sum(S);$('histSum').textContent=`${all.n} ${nses(all.n)} · ${fmt(all.kwh,0)} kWh`;
+  if(!L.length){$('histList').innerHTML='<div class="list" style="margin-top:20px"><div class="empty">Brak sesji do pokazania.</div></div>';return}
+  const g={};L.forEach(s=>(g[s.start.slice(0,7)]??=[]).push(s));
+  $('histList').innerHTML=Object.keys(g).map(ym=>{const m=month(ym),x=sum(g[ym]);
+    return `<div class="mon"><h3>${MF[+ym.slice(5)-1]} ${ym.slice(0,4)}</h3><span class="num">${fmt(x.kwh,0)} kWh · ${fmt(kindF||q?x.en:m.total,0)} zł</span></div><ul class="list">${g[ym].map(sessRow).join('')}</ul>`}).join('');
+}
+function renderSt(){
+  const L=orderedSt();
+  $('stList').innerHTML=L.length?L.map(t=>{const x=stStats(t);let sub='';
+    if(t.sub){const r=subCheck(t);const act=subActive(t,curYM());
+      sub=`<div class="subbox"><p><b>Abonament ${fmt(t.fee,2)} zł/mies.</b>${act?'':' · nieaktywny w tym miesiącu'}</p>
+      ${act?(r.be!=null?`<div class="meter ${r.kwh>=r.be?'ok':''}"><i style="width:${Math.min(100,r.kwh/r.be*100)}%"></i></div>
+      <p>W tym miesiącu ${fmt(r.kwh,0)} z ${fmt(r.be,0)} kWh potrzebnych, żeby się zwrócił. ${r.net>=0?`Zysk <b>${fmt(r.net,2)} zł</b>.`:`Brakuje ${fmt(r.be-r.kwh,0)} kWh.`}</p>`:`<p>Realna cena z abonamentem w tym miesiącu: <b>${r.eff==null?'–':fmt(r.eff,2)+' zł/kWh'}</b>. Podaj cenę bez abonamentu, żeby policzyć opłacalność.</p>`):''}</div>`}
+    return `<article class="stcard ${esc(t.place)}"><header><div><div class="tags"><span class="kind ${esc(t.place)}">${PLL[t.place]}</span>${t.power?`<span class="chip">${fmt(t.power,0)} kW</span>`:''}${t.tariff==='dyn'?'<span class="chip dyn">dynamiczna</span>':''}</div>
+      <h3 style="margin-top:8px">${esc(t.name)}</h3>${t.addr?`<div class="addr">${esc(t.addr)}</div>`:''}
+      <div class="geo" style="margin-top:4px">${PINI}${t.lat!=null?'na mapie':'bez lokalizacji'}</div></div>
+      <div class="row" style="flex-wrap:nowrap"><button class="iconbtn" data-fav="${esc(t.id)}" aria-pressed="${!!t.fav}" aria-label="Ulubiona"><svg viewBox="0 0 24 24" fill="${t.fav?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>
+      <button class="iconbtn" data-edit="${esc(t.id)}" aria-label="Edytuj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div></header>
+      <div class="kv"><div>${t.tariff==='dyn'?'Ostatnia cena':'Cena'}<b class="num">${t.price!=null?fmt(t.price,2):'–'}</b>zł/kWh</div><div>Średnio płacisz<b class="num">${x.avg==null?'–':fmt(x.avg,2)}</b>zł/kWh</div><div>Łącznie<b class="num">${fmt(x.kwh,0)}</b>kWh · ${x.n} ${nses(x.n)}</div></div>${sub}</article>`}).join('')
+    :'<div class="list"><div class="empty">Dodaj stacje, na których ładujesz najczęściej – dom, pracę, ulubiony hub DC. Publiczne znajdziesz na mapie.</div></div>';
+}
+function renderStat(){
+  const M=allMonths().map(m=>({m,...month(m)}));
+  const tot=M.reduce((a,x)=>({kwh:a.kwh+x.kwh,total:a.total+x.total,n:a.n+x.n}),{kwh:0,total:0,n:0});
+  const p=per100();
+  $('figAll').innerHTML=`<div><span>Energia</span><strong class="num">${fmt(tot.kwh,0)}</strong><em>kWh · ${tot.n} ${nses(tot.n)}</em></div>
+    <div><span>Koszt</span><strong class="num">${fmt(tot.total,0)}</strong><em>zł · ${tot.kwh?fmt(tot.total/tot.kwh,2):'–'} zł/kWh</em></div>
+    <div><span>Na 100 km</span><strong class="num">${p?fmt(p.zl,1):'–'}</strong><em>${p?`zł · ${fmt(p.kwh,1)} kWh`:'wpisuj stan licznika'}</em></div>`;
+  const by={dom:0,ac:0,dc:0};S.forEach(s=>by[s.place]=(by[s.place]||0)+(s.kwh||0));const b=by.dom+by.ac+by.dc;
+  const col={dom:'var(--ink)',ac:'var(--cobink)',dc:'var(--hot)'};
+  $('splitBox').innerHTML=b?`<div class="split">${['dom','ac','dc'].filter(k=>by[k]).map(k=>`<i style="flex:${by[k]};background:${col[k]};${k==='dom'?'color:var(--bg)':''}">${by[k]/b>.12?PL[k]+' '+fmt(by[k]/b*100,0)+'%':''}</i>`).join('')}</div>
+    <div class="lg">${['dom','ac','dc'].map(k=>`<span><b style="background:${col[k]}"></b>${PLL[k]} · ${fmt(by[k],0)} kWh</span>`).join('')}</div>`:'<div class="list"><div class="empty">Brak danych.</div></div>';
+  const R=M.slice(-12),mc=Math.max(1,...R.map(x=>x.total)),mk=Math.max(1,...R.map(x=>x.kwh));
+  const lab=m=>MS[+m.slice(5)-1]+' '+m.slice(2,4);
+  $('barsCost').innerHTML=R.length?R.map(x=>`<div class="bar"><span>${lab(x.m)}</span><span class="tr"><i style="width:${x.en/mc*100}%;background:var(--cobink)"></i><i style="width:${x.fee/mc*100}%;background:var(--hot)"></i></span><span class="num">${fmt(x.total,0)} zł</span></div>`).join('')+`<div class="lg"><span><b style="background:var(--cobink)"></b>energia</span><span><b style="background:var(--hot)"></b>abonamenty</span></div>`:'<div class="empty">Brak danych.</div>';
+  $('barsKwh').innerHTML=R.length?R.map(x=>`<div class="bar"><span>${lab(x.m)}</span><span class="tr"><i style="width:${x.kwh/mk*100}%;background:var(--ink)"></i></span><span class="num">${fmt(x.kwh,0)} kWh</span></div>`).join(''):'<div class="empty">Brak danych.</div>';
+  const subs=T.filter(t=>t.sub&&t.fee>0);
+  $('subSec').hidden=!subs.length;
+  $('subList').innerHTML=subs.map(t=>{const r=subCheck(t);const act=subActive(t,curYM());
+    return `<article class="stcard ${esc(t.place)}"><header><div><h3>${esc(t.name)}</h3><div class="addr">${fmt(t.fee,2)} zł/mies. · ${fmt(t.price,2)} zł/kWh${t.noSub!=null?` (bez abonamentu ${fmt(t.noSub,2)})`:''}</div></div></header>
+    ${!act?'<p class="hint">Nieaktywny w tym miesiącu.</p>':r.be!=null?`<div class="meter ${r.kwh>=r.be?'ok':''}"><i style="width:${Math.min(100,r.kwh/r.be*100)}%"></i></div><p class="hint">Zwraca się od <b>${fmt(r.be,0)} kWh</b> miesięcznie. W tym miesiącu: ${fmt(r.kwh,0)} kWh → ${r.net>=0?`zysk ${fmt(r.net,2)} zł`:`strata ${fmt(-r.net,2)} zł`}.</p>`:`<p class="hint">Realna cena z abonamentem w tym miesiącu: ${r.eff==null?'–':fmt(r.eff,2)+' zł/kWh'}.</p>`}</article>`}).join('');
+}
+
+// ---------- raport okresu ----------
+const nowD=new Date();
+let P={m:'m',y:nowD.getFullYear(),i:nowD.getMonth(),from:'',to:''},fitNext=true,repPlaces=[];
+const prevDay=d=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()-1);return localISO(t).slice(0,10)};
+function range(){
+  const ymd=(y,m)=>{const d=new Date(y,m,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-01`};
+  if(P.m==='m')return {from:ymd(P.y,P.i),to:ymd(P.y,P.i+1),label:`${MF[P.i]} ${P.y}`};
+  if(P.m==='q')return {from:ymd(P.y,P.i*3),to:ymd(P.y,P.i*3+3),label:`${ROM[P.i]} kwartał ${P.y}`};
+  if(P.m==='y')return {from:`${P.y}-01-01`,to:`${P.y+1}-01-01`,label:`Rok ${P.y}`};
+  if(P.m==='c'){const f=P.from||S.map(s=>s.start).sort()[0]?.slice(0,10)||localISO(new Date()).slice(0,10),t=P.to||localISO(new Date()).slice(0,10);
+    const nt=new Date(t+'T12:00');nt.setDate(nt.getDate()+1);const lab=d=>`${+d.slice(8)} ${MG[+d.slice(5,7)-1]} ${d.slice(0,4)}`;
+    return {from:f,to:localISO(nt).slice(0,10),label:`${lab(f)} – ${lab(t)}`}}
+  return {from:'0000',to:'9999',label:'Od początku'};
+}
+function shift(d){
+  if(P.m==='m'){P.i+=d;if(P.i<0){P.i=11;P.y--}if(P.i>11){P.i=0;P.y++}}
+  else if(P.m==='q'){P.i+=d;if(P.i<0){P.i=3;P.y--}if(P.i>3){P.i=0;P.y++}}
+  else if(P.m==='y')P.y+=d;
+  fitNext=true;renderRep();
+}
+function places(list){
+  const g=new Map();
+  list.forEach(s=>{const t=stOf(s.stationId);let k,o;
+    if(t){k='s'+t.id;o={name:t.name,place:t.place,lat:t.lat??s.lat,lon:t.lon??s.lon,st:t.id}}
+    else if(s.lat!=null){k='g'+s.lat.toFixed(3)+s.lon.toFixed(3);o={name:s.loc||'Miejsce bez nazwy',place:s.place,lat:s.lat,lon:s.lon}}
+    else{k='l'+(s.loc||s.place);o={name:s.loc||PLL[s.place],place:s.place}}
+    const x=g.get(k)||{...o,n:0,kwh:0,en:0};x.n++;x.kwh+=s.kwh||0;x.en+=cost(s)||0;g.set(k,x)});
+  return [...g.values()].sort((a,b)=>b.n-a.n||b.kwh-a.kwh);
+}
+function renderRep(){
+  document.querySelectorAll('#pMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===P.m));
+  $('pCustom').hidden=P.m!=='c';$('pPrev').style.visibility=$('pNext').style.visibility=P.m==='c'||P.m==='a'?'hidden':'visible';
+  const r=range();$('pLabel').textContent=cap1(r.label);
+  if(P.m==='c'){$('pFrom').value=r.from;$('pTo').value=prevDay(r.to)}
+  const L=S.filter(s=>s.start>=r.from&&s.start<r.to);const x=sum(L);
+  const ms=P.m==='a'?allMonths():monthsBetween(r.from.slice(0,7),prevDay(r.to).slice(0,7));
+  const fee=ms.reduce((a,m)=>a+feesIn(m),0);
+  repPlaces=places(L);const max=Math.max(1,...repPlaces.map(p=>p.n));
+  $('figRep').innerHTML=`<div><span>Ładowania</span><strong class="num">${x.n}</strong><em>w ${repPlaces.length} ${repPlaces.length===1?'miejscu':'miejscach'}</em></div>
+    <div><span>Energia</span><strong class="num">${fmt(x.kwh,0)}</strong><em>kWh</em></div>
+    <div><span>Koszt</span><strong class="num">${fmt(x.en+fee,0)}</strong><em>zł${fee?`<br>w tym abon. ${fmt(fee,0)}`:''}</em></div>`;
+  $('rank').innerHTML=repPlaces.length?repPlaces.map((p,i)=>`<li><button data-rk="${i}"><span class="n num">${i+1}</span>
+    <span><span class="nm"><span class="kind ${esc(p.place)}">${PL[p.place]||''}</span>${esc(p.name)}</span><span class="tr" style="display:block"><i style="width:${p.n/max*100}%"></i></span>
+    <span class="m">${fmt(p.kwh,0)} kWh · ${fmt(p.en,0)} zł · ${fmt(p.n/x.n*100,0)}% ładowań${p.lat==null?' · bez lokalizacji':''}</span></span>
+    <span class="v"><b class="num">${p.n}</b><span>${nses(p.n)}</span></span></button></li>`).join(''):'<li class="empty">Brak ładowań w tym okresie.</li>';
+  drawRep();
+}
+$('pMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=new Date();P.m=b.dataset.m;P.y=n.getFullYear();P.i=P.m==='q'?Math.floor(n.getMonth()/3):n.getMonth();fitNext=true;renderRep()});
+$('pPrev').onclick=()=>shift(-1);$('pNext').onclick=()=>shift(1);
+$('pFrom').onchange=()=>{P.from=$('pFrom').value;fitNext=true;renderRep()};$('pTo').onchange=()=>{P.to=$('pTo').value;fitNext=true;renderRep()};
+$('rank').addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b)return;const p=repPlaces[+b.dataset.rk];
+  if(p.lat!=null&&map){map.flyTo([p.lat,p.lon],15,{duration:.6});$('map').scrollIntoView({behavior:'smooth',block:'center'})}
+  else if(p.st)openSt(stOf(p.st));else toast('To miejsce nie ma lokalizacji')});
+$('btnCopyRep').onclick=async()=>{const r=range();const L=S.filter(s=>s.start>=r.from&&s.start<r.to),x=sum(L);
+  const txt=`Ładowanie – ${r.label}\n${x.n} ${nses(x.n)}, ${fmt(x.kwh,0)} kWh, ${fmt(x.en,0)} zł\n`+places(L).map((p,i)=>`${i+1}. ${p.name} – ${p.n}× · ${fmt(p.kwh,0)} kWh · ${fmt(p.en,0)} zł`).join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('Skopiowano podsumowanie')}catch(e){toast('Schowek niedostępny')}};
+
+// ---------- mapa ----------
+let map=null,LY={},pubOn=true,pubCache=new Map(),pubTimer=0,pubBusy=false,pubAgain=false,firstLoc=false,meMarker=null;
+function loadLeaflet(){return new Promise((res,rej)=>{if(window.L)return res();
+  const l=document.createElement('link');l.rel='stylesheet';l.href='leaflet.css';document.head.prepend(l);
+  const s=document.createElement('script');s.src='leaflet.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function mapMsg(t){const m=$('mapMsg');m.hidden=!t;m.textContent=t||''}
+async function openMap(){
+  renderRep();
+  try{await loadLeaflet()}catch(e){mapMsg('Nie udało się wczytać mapy.');return}
+  if(!map){
+    const v=C.mapView;
+    map=L.map('map',{zoomControl:false}).setView(v?v.c:[52.07,19.48],v?v.z:6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+    LY.pub=L.layerGroup().addTo(map);LY.mine=L.layerGroup().addTo(map);LY.rep=L.layerGroup().addTo(map);
+    map.on('popupopen',()=>$('map').parentNode.classList.add('popup'));map.on('popupclose',()=>$('map').parentNode.classList.remove('popup'));
+    map.on('moveend',()=>{const c=map.getCenter();C.mapView={c:[+c.lat.toFixed(5),+c.lng.toFixed(5)],z:map.getZoom()};save(K.c,C);clearTimeout(pubTimer);pubTimer=setTimeout(loadPub,500)});
+  }
+  setTimeout(()=>map.invalidateSize(),50);
+  drawMine();drawRep();
+  if((!C.mapView||C.mapView.z<10)&&!firstLoc){firstLoc=true;mapMsg('Szukam Twojej lokalizacji…');const p=await getPos(8000);
+    if(p){showMe(p);map.setView([p.lat,p.lon],13);return}
+    mapMsg('Przybliż mapę na swoją okolicę, aby zobaczyć publiczne stacje.');return}
+  loadPub();
+}
+function showMe(p){if(meMarker)meMarker.remove();meMarker=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:2000}).addTo(map)}
+function drawMine(){
+  if(!map)return;LY.mine.clearLayers();
+  const busy=new Set(repPlaces.filter(p=>p.st&&p.lat!=null).map(p=>p.st));
+  T.filter(t=>t.lat!=null&&!busy.has(t.id)).forEach(t=>{
+    L.marker([t.lat,t.lon],{icon:L.divIcon({className:'',html:`<div class="pin ${esc(t.place)}">${BOLT}</div>`,iconSize:[34,34],iconAnchor:[17,17]}),zIndexOffset:500})
+     .bindPopup(`<div class="pop"><span class="kind ${esc(t.place)}">${PLL[t.place]}</span><b>${esc(t.name)}</b><span class="m">${esc(t.addr||'Twoja stacja')}</span><span class="p num">${t.price!=null?fmt(t.price,2)+' zł/kWh':''}</span><button class="btn sm" data-edst="${esc(t.id)}">Edytuj stację</button></div>`).addTo(LY.mine);
+  });
+}
+function drawRep(){
+  if(!map)return;drawMine();LY.rep.clearLayers();
+  const pts=repPlaces.filter(p=>p.lat!=null);const max=Math.max(1,...pts.map(p=>p.n));
+  pts.forEach(p=>{const s=Math.round(30+Math.sqrt(p.n/max)*36);
+    L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<div class="bub" style="width:${s}px;height:${s}px">${p.n}</div>`,iconSize:[s,s],iconAnchor:[s/2,s/2]}),zIndexOffset:1000})
+     .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><span class="m">${p.n} ${nses(p.n)} · ${fmt(p.kwh,0)} kWh · ${fmt(p.en,2)} zł</span></div>`).addTo(LY.rep)});
+  if(fitNext&&pts.length&&curView==='map'){fitNext=false;
+    if(pts.length===1)map.setView([pts[0].lat,pts[0].lon],14);else map.fitBounds(pts.map(p=>[p.lat,p.lon]),{padding:[50,50],maxZoom:15})}
+}
+function parsePub(e){
+  const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(lat==null)return null;
+  const outs=[],sockets=[];let dc=false;
+  for(const[k,v]of Object.entries(t)){
+    let m=k.match(/^socket:([a-z0-9_]+)$/);
+    if(m&&v!=='no'&&v!=='0'){sockets.push(`${m[1].replace(/_/g,' ')}${/^\d+$/.test(v)?' ×'+v:''}`);if(/ccs|chademo|supercharger|gb_t_dc/.test(m[1]))dc=true}
+    m=k.match(/^socket:([a-z0-9_]+):output$/);
+    if(m){String(v).split(/[;,]/).forEach(x=>{const n=parseFloat(x);if(!isNaN(n))outs.push(/kw/i.test(x)||!/w/i.test(x)?n:n/1000)});if(/ccs|chademo|supercharger/.test(m[1]))dc=true}
+  }
+  const co=parseFloat(t['charging_station:output']||'');if(!isNaN(co))outs.push(co);
+  const power=outs.length?Math.max(...outs):null;
+  const pr=String(t.charge||'').match(/(\d+[.,]?\d*)\s*(PLN|zł|zl)\s*\/\s*kWh/i);
+  return {id:e.type[0]+e.id,lat,lon,name:t.name||t.brand||t.operator||t.network||'Stacja ładowania',op:t.operator||t.network||t.brand||'',
+    addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),
+    power,place:dc||power>=50?'dc':'ac',price:pr?parseFloat(pr[1].replace(',','.')):null,charge:t.charge||'',fee:t.fee,hours:t.opening_hours,sockets};
+}
+let eipa=null,eipaTry=null;
+function loadEipa(){
+  if(eipaTry)return eipaTry;
+  eipaTry=fetch('data/eipa.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+    const ix=Object.fromEntries(d.cols.map((c,i)=>[c,i]));
+    d.rows.forEach(r=>{const g=k=>r[ix[k]];const ac=g('ac'),dc=g('dc'),place=dc>0?'dc':'ac';
+      pubCache.set('e'+g('id'),{src:'eipa',id:'e'+g('id'),lat:g('lat'),lon:g('lon'),name:g('name')||'Stacja ładowania',op:g('op'),addr:[g('addr'),g('city')].filter(Boolean).join(', '),
+        ac,dc,power:Math.max(ac,dc)||null,place,n:g('n'),con:g('con'),acP:[g('acMin'),g('acMax')],dcP:[g('dcMin'),g('dcMax')],note:g('note'),
+        price:place==='dc'?(g('dcMin')??g('acMin')):(g('acMin')??g('dcMin')),sockets:[]})});
+    eipa={date:d.generated};return eipa}).catch(()=>null);
+  return eipaTry;
+}
+async function loadPub(){
+  if(!map)return;
+  if(!pubOn){LY.pub.clearLayers();mapMsg('');return}
+  if(await loadEipa()){
+    if(map.getZoom()<9){LY.pub.clearLayers();mapMsg('Przybliż mapę, aby zobaczyć publiczne stacje.');return}
+    drawPub();mapMsg(LY.pub.getLayers().length?'':'Brak publicznych stacji w tym obszarze.');return}
+  if(map.getZoom()<10){LY.pub.clearLayers();mapMsg('Przybliż mapę, aby zobaczyć publiczne stacje.');return}
+  const b=map.getBounds().pad(0.25);
+  drawPub();
+  if(pubBusy){pubAgain=true;return}pubBusy=true;mapMsg('Szukam stacji…');
+  const q=`[out:json][timeout:25];nwr["amenity"="charging_station"](${b.getSouth().toFixed(4)},${b.getWest().toFixed(4)},${b.getNorth().toFixed(4)},${b.getEast().toFixed(4)});out center tags 600;`;
+  let ok=false;
+  for(const url of OVERPASS){
+    try{
+      const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+      const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
+      clearTimeout(tm);if(!r.ok)throw new Error(r.status);const j=await r.json();
+      (j.elements||[]).forEach(e=>{const p=parsePub(e);if(p)pubCache.set(p.id,p)});ok=true;break;
+    }catch(e){}
+  }
+  if(ok){drawPub();const n=LY.pub.getLayers().length;mapMsg(n?'':'Brak publicznych stacji w tym obszarze.');if(!n)setTimeout(()=>{if($('mapMsg').textContent.startsWith('Brak'))mapMsg('')},3000)}
+  else mapMsg('Serwer stacji nie odpowiada – spróbuj za chwilę lub przesuń mapę.');
+  pubBusy=false;if(pubAgain){pubAgain=false;loadPub()}
+}
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+function drawPub(){
+  if(!map)return;LY.pub.clearLayers();const b=map.getBounds().pad(0.25);let n=0;
+  pubCache.forEach(p=>{if(n>800||!b.contains([p.lat,p.lon]))return;n++;
+    L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<div class="pdot ${p.place}"></div>`,iconSize:[16,16],iconAnchor:[8,8]})})
+     .bindPopup(()=>pubPopup(p),{autoPanPaddingTopLeft:[10,14],autoPanPaddingBottomRight:[10,14]}).addTo(LY.pub)});
+}
+const rng=a=>a[0]==null?'':a[1]!=null&&a[1]!==a[0]?`${fmt(a[0],2)}–${fmt(a[1],2)}`:fmt(a[0],2);
+function pubPopup(p){
+  const mine=T.find(t=>t.ext===p.id);
+  if(p.src==='eipa'){const d=eipa?.date?new Date(eipa.date):null;
+    return `<div class="pop"><span class="tags">${p.dc?`<span class="kind dc">DC ${fmt(p.dc,0)} kW</span>`:''}${p.ac?`<span class="kind ac">AC ${fmt(p.ac,0)} kW</span>`:''}</span>
+     <b>${esc(p.name)}</b><span class="m">${esc([p.op,p.addr].filter(Boolean).join(' · '))}</span>
+     <span class="m" style="display:block;margin-top:4px">${p.n} ${p.n===1?'punkt':p.n<5?'punkty':'punktów'}${p.con?' · '+esc(p.con.replace(/,/g,', ')):''}</span>
+     ${p.acP[0]!=null||p.dcP[0]!=null?`<span class="p num">${[p.dcP[0]!=null?'DC '+rng(p.dcP):'',p.acP[0]!=null?'AC '+rng(p.acP):''].filter(Boolean).join(' · ')} zł/kWh</span>`:'<span class="m" style="display:block;margin-top:4px">Operator nie podał ceny</span>'}
+     ${p.note?`<span class="m" style="display:block">${esc(p.note)}</span>`:''}
+     <span class="m" style="display:block">Ceny bez umowy z operatorem · EIPA${d?', '+d.toLocaleDateString('pl-PL'):''}</span>
+     ${mine?`<button class="btn sm" data-edst="${esc(mine.id)}">Twoja stacja – edytuj</button>`:`<button class="btn sm hot" data-addpub="${esc(p.id)}">Dodaj do moich stacji</button>`}</div>`}
+  return `<div class="pop"><span class="tags"><span class="kind ${p.place}">${p.place==='dc'?'DC':'AC'}</span>${p.power?`<span class="chip">do ${fmt(p.power,0)} kW</span>`:''}</span>
+   <b>${esc(p.name)}</b><span class="m">${esc([p.op!==p.name?p.op:'',p.addr].filter(Boolean).join(' · '))}</span>
+   ${p.sockets.length?`<span class="m" style="display:block;margin-top:4px">Złącza: ${esc(p.sockets.join(', '))}</span>`:''}
+   ${p.price!=null?`<span class="p num">${fmt(p.price,2)} zł/kWh</span><span class="m">cena z OpenStreetMap – może być nieaktualna</span>`:(p.charge?`<span class="m" style="display:block;margin-top:4px">Opłata: ${esc(p.charge)}</span>`:p.fee==='no'?'<span class="m" style="display:block;margin-top:4px">Bezpłatna</span>':'')}
+   ${p.hours?`<span class="m" style="display:block">Godziny: ${esc(p.hours)}</span>`:''}
+   ${mine?`<button class="btn sm" data-edst="${esc(mine.id)}">Twoja stacja – edytuj</button>`:`<button class="btn sm hot" data-addpub="${esc(p.id)}">Dodaj do moich stacji</button>`}</div>`;
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-addpub]'),ed=e.target.closest('[data-edst]');
+  if(a){const p=pubCache.get(a.dataset.addpub);map?.closePopup();openSt({name:p.name,place:p.place,addr:[p.op!==p.name?p.op:'',p.addr].filter(Boolean).join(', '),power:p.place==='dc'?(p.dc||p.power):(p.ac||p.power),price:p.price??C[p.place],tariff:'stala',fav:true,lat:p.lat,lon:p.lon,ext:p.id})}
+  if(ed){map?.closePopup();openSt(stOf(ed.dataset.edst))}
+});
+$('btnPub').onclick=()=>{pubOn=!pubOn;$('btnPub').setAttribute('aria-pressed',pubOn);loadPub()};
+$('btnLocate').onclick=async()=>{toast('Szukam Twojej lokalizacji…');const p=await getPos();if(!p){toast('Brak dostępu do lokalizacji');return}
+  if(!map)return;showMe(p);map.setView([p.lat,p.lon],13)};
+
+function render(){
+  renderNow();
+  if(curView==='hist')renderHist();
+  if(curView==='st')renderSt();
+  if(curView==='stat')renderStat();
+  if(curView==='map'){renderRep();drawMine()}
+}
+
+// ---------- zdarzenia ----------
+$('heroBody').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b||A)return;sel=sel===b.dataset.st?null:b.dataset.st;C.sel=sel;save(K.c,C);renderHero()});
+document.addEventListener('click',e=>{const b=e.target.closest('.sess');if(b)openForm(S.find(s=>s.id===b.dataset.id),false)});
+$('stList').addEventListener('click',e=>{
+  const f=e.target.closest('[data-fav]'),ed=e.target.closest('[data-edit]');
+  if(f){const t=stOf(f.dataset.fav);t.fav=!t.fav;save(K.t,T);renderSt()}
+  if(ed)openSt(stOf(ed.dataset.edit));
+});
+$('fKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kindF=b.dataset.k;$('fKind').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHist()});
+$('fText').addEventListener('input',renderHist);
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+
+// ---------- sesja ----------
+function manual(){const n=new Date();openForm({start:localISO(new Date(n-3600e3)),end:localISO(n),stationId:sel,place:sel?stOf(sel)?.place:'dom'},false)}
+$('btnManual2').onclick=manual;
+function fillStSelect(v){$('eSt').innerHTML='<option value="">— bez stacji —</option>'+orderedSt().map(t=>`<option value="${esc(t.id)}">${esc(t.name)} (${PL[t.place]})</option>`).join('');$('eSt').value=v&&stOf(v)?v:''}
+function syncSt(){const t=stOf($('eSt').value);document.querySelectorAll('.nost').forEach(l=>l.hidden=!!t);$('eDyn').hidden=!(t&&t.tariff==='dyn')}
+function openForm(s,act){
+  fromActive=act;editId=s.id||null;formGeo=s.lat!=null?{lat:s.lat,lon:s.lon}:null;
+  $('dlgTitle').textContent=editId?'Edytuj sesję':'Zapisz ładowanie';$('btnDel').hidden=!editId;
+  const set=(id,v)=>$(id).value=v??'';
+  fillStSelect(s.stationId);const t=stOf(s.stationId);
+  set('eStart',s.start);set('eEnd',s.end);set('eSocF',s.socFrom);set('eSocT',s.socTo);set('eKwh',s.kwh);
+  set('ePrice',s.price??(t?t.price:C[s.place||'dom']));set('eCost',s.cost);$('ePlace').value=s.place||'dom';set('eLoc',s.loc);set('eOdo',s.odo);set('eTemp',s.temp);set('eNote',s.note);
+  $('eSocT').placeholder=s.estSoc!=null?'≈ '+s.estSoc:'';setWx(s.wx);
+  const lo=S.filter(x=>x.odo!=null&&x.id!==s.id).sort((a,b)=>b.odo-a.odo)[0]?.odo;$('eOdo').placeholder=lo!=null?'ostatnio '+lo:'';
+  $('eWxNow').textContent=wxLabel();syncSt();calc();if(s.estKwh&&!$('eKwh').placeholder)$('eKwh').placeholder='≈ '+fmt(s.estKwh,1);
+  $('dlg').showModal();
+}
+function setWx(w){$('eWx').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w))}
+const getWx=()=>$('eWx').querySelector('[aria-pressed=true]')?.dataset.w||null;
+$('eWx').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setWx(b.getAttribute('aria-pressed')==='true'?null:b.dataset.w)});
+$('eWxNow').onclick=async()=>{const b=$('eWxNow'),when=$('eStart').value,t=stOf($('eSt').value);b.textContent='Pobieram…';
+  const p=formGeo||(t&&t.lat!=null?{lat:t.lat,lon:t.lon}:null)||await getPos();const w=p&&await fetchWx(p,when);b.textContent=wxLabel();
+  if(!w){toast('Nie udało się pobrać pogody');return}$('eTemp').value=w.t;setWx(w.c);toast(`${fmt(w.t,0)}°C · ${WX[w.c]}`)};
+const wxLabel=()=>{const v=$('eStart').value;return v&&(Date.now()-new Date(v))/36e5>2?'Pogoda z '+v.slice(8,10)+'.'+v.slice(5,7)+'.'+v.slice(0,4):'Pobierz pogodę teraz'};
+$('eStart').addEventListener('input',()=>$('eWxNow').textContent=wxLabel());
+$('eSt').addEventListener('change',()=>{const t=stOf($('eSt').value);$('ePrice').value=t?(t.price??''):(C[$('ePlace').value]??'');syncSt();calc()});
+$('ePlace').addEventListener('change',()=>{if(!editId)$('ePrice').value=C[$('ePlace').value]??''});
+function calc(){
+  const f=num($('eSocF').value),t=num($('eSocT').value),cap=num(C.cap),k=num($('eKwh').value),p=num($('ePrice').value),c=num($('eCost').value);
+  const est=f!=null&&t!=null&&cap&&t>f?(t-f)/100*cap:null;
+  $('eKwh').placeholder=est?'≈ '+fmt(est,1):'';
+  const kk=k??est;$('eCost').placeholder=kk!=null&&p!=null?'≈ '+fmt(kk*p,2):'';
+  const out=[];
+  if(est)out.push(`do baterii <b>${fmt(est,1)} kWh</b>`);
+  if(k&&est)out.push(`straty <b>${fmt(Math.max(0,(1-est/k)*100),0)}%</b>`);
+  if(c!=null&&kk)out.push(`<b>${fmt(c/kk,2)}</b> zł/kWh`);
+  const st=$('eStart').value,en=$('eEnd').value;
+  if(st&&en&&kk){const h=(new Date(en)-new Date(st))/3600e3;if(h>0)out.push(`śr. moc <b>${fmt(kk/h,1)} kW</b>`)}
+  $('eCalc').innerHTML=out.map(x=>`<span>${x}</span>`).join('');
+}
+['eSocF','eSocT','eKwh','ePrice','eCost','eStart','eEnd'].forEach(id=>$(id).addEventListener('input',calc));
+$('btnDel').addEventListener('click',()=>{const b=$('btnDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Kliknij ponownie, aby usunąć';return}
+  S=S.filter(s=>s.id!==editId);save(K.s,S);$('dlg').close();render();toast('Usunięto sesję')});
+$('dlg').addEventListener('close',()=>{delete $('btnDel').dataset.sure;$('btnDel').textContent='Usuń sesję'});
+$('sessForm').addEventListener('submit',e=>{
+  e.preventDefault();if(!$('eStart').value){$('eStart').focus();return}
+  const t=stOf($('eSt').value),f=num($('eSocF').value),to=num($('eSocT').value),cap=num(C.cap);
+  let kwh=num($('eKwh').value);if(kwh==null&&f!=null&&to!=null&&cap&&to>f)kwh=Math.round((to-f)/100*cap*100)/100;
+  const price=num($('ePrice').value);let c=num($('eCost').value);if(c==null&&kwh!=null&&price!=null)c=Math.round(kwh*price*100)/100;
+  const g=formGeo||(t&&t.lat!=null?{lat:t.lat,lon:t.lon}:null);
+  const rec={id:editId||uid(),start:$('eStart').value,end:$('eEnd').value,stationId:t?t.id:null,place:t?t.place:$('ePlace').value,loc:t?t.name:$('eLoc').value.trim(),socFrom:f,socTo:to,kwh,price,cost:c,odo:num($('eOdo').value),temp:num($('eTemp').value),wx:getWx(),note:$('eNote').value.trim()};
+  if(g){rec.lat=g.lat;rec.lon=g.lon}
+  S=editId?S.map(s=>s.id===editId?rec:s):[...S,rec];save(K.s,S);
+  if(t&&t.tariff==='dyn'&&price!=null&&!editId&&!S.some(x=>x.stationId===t.id&&x.id!==rec.id&&x.start>rec.start)){t.price=price;save(K.t,T)}
+  if(rec.odo!=null){const bad=S.find(x=>x.odo!=null&&x.id!==rec.id&&((x.start<rec.start&&x.odo>rec.odo)||(x.start>rec.start&&x.odo<rec.odo)));if(bad)setTimeout(()=>toast(`Sprawdź licznik: ${bad.start.slice(8,10)}.${bad.start.slice(5,7)}.${bad.start.slice(0,4)} było ${bad.odo} km`),1600)}
+  if(fromActive){A=null;save(K.a,null)}
+  $('dlg').close();render();toast('Zapisano ładowanie');
+});
+
+// ---------- stacja ----------
+function syncTar(){const dyn=document.querySelector('input[name=tTar]:checked').value==='dyn';$('tPriceLbl').textContent=dyn?'Ostatnia / typowa cena (zł/kWh)':'Cena (zł/kWh)';$('tSubBox').hidden=!$('tSub').checked}
+function syncGeo(){$('tGeo').innerHTML=PINI+(stGeo?`${stGeo.lat.toFixed(5)}, ${stGeo.lon.toFixed(5)}`:'bez lokalizacji');$('tGeoDel').hidden=!stGeo}
+function openSt(t){
+  editSt=t?.id||null;stGeo=t?.lat!=null?{lat:t.lat,lon:t.lon}:null;stExt=t?.ext||null;
+  $('stTitle').textContent=editSt?'Edytuj stację':'Nowa stacja';$('btnDelSt').hidden=!editSt;
+  const set=(id,v)=>$(id).value=v??'';
+  set('tName',t?.name);$('tPlace').value=t?.place||'ac';set('tAddr',t?.addr);set('tPrice',t?.price);set('tPower',t?.power);
+  document.querySelector(`input[name=tTar][value=${t?.tariff==='dyn'?'dyn':'stala'}]`).checked=true;
+  $('tFav').checked=t?!!t.fav:true;$('tSub').checked=!!t?.sub;set('tFee',t?.fee);set('tNoSub',t?.noSub);set('tFrom',t?.from||curYM());set('tTo',t?.to);
+  syncTar();syncGeo();$('dlgSt').showModal();
+}
+$('btnAddSt').onclick=()=>openSt(null);
+$('tGeoBtn').onclick=async()=>{$('tGeoBtn').textContent='Szukam…';const p=await getPos();$('tGeoBtn').textContent='Ustaw moją lokalizację';if(!p){toast('Brak dostępu do lokalizacji');return}stGeo=p;syncGeo()};
+$('tGeoDel').onclick=()=>{stGeo=null;syncGeo()};
+document.querySelectorAll('input[name=tTar]').forEach(r=>r.addEventListener('change',syncTar));
+$('tSub').addEventListener('change',syncTar);
+$('stForm').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('tName').value.trim();if(!name){$('tName').focus();return}
+  const rec={id:editSt||uid(),name,place:$('tPlace').value,addr:$('tAddr').value.trim(),power:num($('tPower').value),tariff:document.querySelector('input[name=tTar]:checked').value,price:num($('tPrice').value),fav:$('tFav').checked,sub:$('tSub').checked,fee:num($('tFee').value),noSub:num($('tNoSub').value),from:$('tFrom').value,to:$('tTo').value,ext:stExt};
+  if(stGeo){rec.lat=stGeo.lat;rec.lon=stGeo.lon}
+  if(rec.sub&&!rec.from)rec.from=curYM();
+  T=editSt?T.map(t=>t.id===editSt?rec:t):[...T,rec];
+  if(editSt)S.forEach(s=>{if(s.stationId===rec.id){s.loc=rec.name;s.place=rec.place}});
+  save(K.t,T);save(K.s,S);if(!editSt){sel=rec.id;C.sel=sel;save(K.c,C)}
+  const wasNew=!editSt;$('dlgSt').close();render();drawMine();toast(wasNew?'Dodano stację – jest na ekranie ładowania':'Zapisano stację');
+});
+$('btnDelSt').addEventListener('click',()=>{const b=$('btnDelSt');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Kliknij ponownie – sesje zostaną';return}
+  T=T.filter(t=>t.id!==editSt);if(sel===editSt){sel=null;C.sel=null;save(K.c,C)}save(K.t,T);$('dlgSt').close();render();drawMine();toast('Usunięto stację')});
+$('dlgSt').addEventListener('close',()=>{delete $('btnDelSt').dataset.sure;$('btnDelSt').textContent='Usuń stację'});
+
+// ---------- ustawienia ----------
+$('btnSet').onclick=()=>{$('cName').value=C.name||'';$('cCap').value=C.cap??'';$('pDom').value=C.dom??'';$('pAc').value=C.ac??'';$('pDc').value=C.dc??'';$('cGeo').checked=!!C.geo;$('dlgSet').showModal()};
+['cName','cCap','pDom','pAc','pDc','cGeo'].forEach(id=>$(id).addEventListener('change',()=>{
+  Object.assign(C,{name:$('cName').value.trim(),cap:num($('cCap').value),dom:num($('pDom').value),ac:num($('pAc').value),dc:num($('pDc').value),geo:$('cGeo').checked});save(K.c,C);render();toast('Zapisano');
+}));
+const COLS=['start','end','station','place','socFrom','socTo','kwh','price','cost','odo','temp','wx','lat','lon','note'];
+const csv=()=>[COLS.join(';'),...sorted().map(s=>COLS.map(k=>{const v=k==='cost'?cost(s):k==='station'?(stOf(s.stationId)?.name||s.loc):s[k];return v==null?'':typeof v==='number'?String(v).replace('.',','):'"'+String(v).replace(/"/g,'""')+'"'}).join(';'))].join('\n');
+function dl(name,text,type){
+  const blob=new Blob(['\ufeff'+text],{type});
+  try{const f=new File([blob],name,{type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(()=>toast('Zapisano: '+name)).catch(e=>{if(e.name!=='AbortError')toast('Nie udało się udostępnić pliku')});return}
+  }catch(e){}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Pobieranie: '+name)}catch(e){toast('Pobieranie zablokowane – użyj „Kopiuj CSV”')}}
+const today=()=>localISO(new Date()).slice(0,10);
+$('btnCsv').onclick=()=>dl(`ladowanie-${today()}.csv`,csv(),'text/csv');
+$('btnJson').onclick=()=>dl(`ladowanie-kopia-${today()}.json`,JSON.stringify({v:3,sesje:S,stacje:T,ustawienia:C},null,1),'application/json');
+$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast('Skopiowano CSV')}catch(e){toast('Schowek niedostępny')}};
+$('fileIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse((await f.text()).replace(/^﻿/,''));const arr=Array.isArray(d)?d:d.sesje;if(!Array.isArray(arr))throw 0;
+    const ids=new Set(S.map(s=>s.id)),tids=new Set(T.map(t=>t.id));
+    const add=arr.filter(s=>s&&s.id&&s.start&&!ids.has(s.id));S=[...S,...add];
+    if(Array.isArray(d.stacje))T=[...T,...d.stacje.filter(t=>t&&t.id&&!tids.has(t.id))];
+    if(d.ustawienia&&!C.name)C={...C,...d.ustawienia};
+    save(K.s,S);save(K.t,T);save(K.c,C);render();toast(`Wczytano ${add.length} sesji`);
+  }catch(err){toast('To nie jest plik kopii tej aplikacji')}
+  e.target.value='';
+});
+let deferred;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('btnInstall').hidden=false});
+$('btnInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('btnInstall').hidden=true};
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('installHint').textContent='Aplikacja jest zainstalowana na tym telefonie.';
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{navigator.storage?.persist?.()}catch(e){}
+
+// rozpoznanie stacji, gdy zgoda na lokalizację już jest
+async function autoSelect(){
+  try{if(A||!C.geo||!T.some(t=>t.lat!=null))return;const st=await navigator.permissions?.query({name:'geolocation'});if(st?.state!=='granted')return;
+    const p=await getPos(6000);if(!p||A)return;const n=nearestOwn(p,250);if(n&&n.id!==sel){sel=n.id;C.sel=sel;save(K.c,C);renderHero();toast('Jesteś przy: '+n.name)}}catch(e){}
+}
+setInterval(()=>{if(A&&curView==='now')renderHero()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();autoSelect()}});
+render();autoSelect();
+}
+</script>
+</body>
+</html>
