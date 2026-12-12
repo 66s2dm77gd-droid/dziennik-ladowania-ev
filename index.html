@@ -387,13 +387,13 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
       <label>Koniec<input id="eEnd" type="datetime-local"></label>
       <label>Bateria od (%)<input id="eSocF" type="number" inputmode="numeric" min="0" max="100"></label>
       <label>Bateria do (%)<input id="eSocT" type="number" inputmode="numeric" min="0" max="100"></label>
-      <label>Energia (kWh)<input id="eKwh" type="number" inputmode="decimal" step="0.01"></label>
-      <label>Cena (zł/kWh)<input id="ePrice" type="number" inputmode="decimal" step="0.01"></label>
+      <label>Energia (kWh)<input id="eKwh" type="number" inputmode="decimal" step="any"></label>
+      <label>Cena (zł/kWh)<input id="ePrice" type="number" inputmode="decimal" step="any"></label>
       <p class="dynnote full" id="eDyn" hidden>Taryfa dynamiczna – wpisz cenę z aplikacji operatora lub z paragonu.</p>
-      <label>Koszt (zł)<input id="eCost" type="number" inputmode="decimal" step="0.01"></label>
+      <label>Koszt (zł)<input id="eCost" type="number" inputmode="decimal" step="any"></label>
       <h3 class="full formsec">Samochód i warunki<button type="button" class="link" id="eWxNow" style="font-size:14px">Pobierz pogodę teraz</button></h3>
       <label>Licznik (km)<input id="eOdo" type="number" inputmode="numeric" step="any"></label>
-      <label>Temperatura (°C)<input id="eTemp" type="number" inputmode="decimal" step="0.1"></label>
+      <label>Temperatura (°C)<input id="eTemp" type="number" inputmode="decimal" step="any"></label>
       <div class="full" style="display:grid;gap:6px"><span class="lbl">Pogoda</span><div class="seg wx" id="eWx"><button type="button" data-w="slonce" aria-pressed="false">Słonecznie</button><button type="button" data-w="chmury" aria-pressed="false">Pochmurno</button><button type="button" data-w="deszcz" aria-pressed="false">Deszcz</button><button type="button" data-w="snieg" aria-pressed="false">Śnieg</button><button type="button" data-w="mgla" aria-pressed="false">Mgła</button><button type="button" data-w="burza" aria-pressed="false">Burza</button></div></div>
       <label class="full">Notatka<textarea id="eNote"></textarea></label>
     </div>
@@ -410,17 +410,17 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
     <div class="grid">
       <label class="full">Nazwa<input id="tName" required placeholder="np. GreenWay Galeria Bałtycka"></label>
       <label>Rodzaj<select id="tPlace"><option value="dom">Dom</option><option value="ac">AC publiczna</option><option value="dc">DC szybka</option></select></label>
-      <label>Moc (kW)<input id="tPower" type="number" inputmode="decimal" step="0.1" placeholder="np. 22"></label>
+      <label>Moc (kW)<input id="tPower" type="number" inputmode="decimal" step="any" placeholder="np. 22"></label>
       <label class="full">Operator / adres<input id="tAddr" placeholder="opcjonalnie"></label>
       <div class="full" style="display:grid;gap:6px"><span style="font-size:14px;font-weight:600;color:var(--mut)">Taryfa</span>
         <div class="seg" style="justify-self:start"><label><input type="radio" name="tTar" value="stala" checked>Stała cena</label><label><input type="radio" name="tTar" value="dyn">Dynamiczna</label></div></div>
-      <label class="full"><span id="tPriceLbl">Cena (zł/kWh)</span><input id="tPrice" type="number" inputmode="decimal" step="0.01"></label>
+      <label class="full"><span id="tPriceLbl">Cena (zł/kWh)</span><input id="tPrice" type="number" inputmode="decimal" step="any"></label>
       <div class="full row" style="justify-content:space-between"><span class="geo" id="tGeo"></span><span class="row"><button type="button" class="btn sm" id="tGeoBtn">Ustaw moją lokalizację</button><button type="button" class="link" id="tGeoDel" style="color:var(--hotink)">Usuń</button></span></div>
       <label class="check full"><input type="checkbox" id="tFav">Ulubiona – pokazuj na górze</label>
       <label class="check full"><input type="checkbox" id="tSub">Mam tu abonament miesięczny</label>
       <fieldset class="full grid" id="tSubBox">
-        <label>Opłata (zł/mies.)<input id="tFee" type="number" inputmode="decimal" step="0.01"></label>
-        <label>Cena bez abonamentu<input id="tNoSub" type="number" inputmode="decimal" step="0.01" placeholder="zł/kWh"></label>
+        <label>Opłata (zł/mies.)<input id="tFee" type="number" inputmode="decimal" step="any"></label>
+        <label>Cena bez abonamentu<input id="tNoSub" type="number" inputmode="decimal" step="any" placeholder="zł/kWh"></label>
         <label>Od miesiąca<input id="tFrom" type="month"></label>
         <label>Do miesiąca<input id="tTo" type="month"></label>
         <p class="hint full">Opłata doliczana jest do kosztów każdego miesiąca. „Do” zostaw puste, jeśli abonament trwa. Cena bez abonamentu pozwala policzyć, czy się opłaca.</p>
@@ -437,14 +437,14 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
     <div class="sheethead"><h2>Ustawienia</h2><button type="button" class="iconbtn" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="grid">
       <label class="full">Samochód<input id="cName" placeholder="np. Kia EV6"></label>
-      <label>Pojemność baterii (kWh)<input id="cCap" type="number" inputmode="decimal" step="0.1"></label>
-      <label>Dom – domyślna cena<input id="pDom" type="number" inputmode="decimal" step="0.01"></label>
-      <label>AC – domyślna cena<input id="pAc" type="number" inputmode="decimal" step="0.01"></label>
-      <label>DC – domyślna cena<input id="pDc" type="number" inputmode="decimal" step="0.01"></label>
+      <label>Pojemność baterii (kWh)<input id="cCap" type="number" inputmode="decimal" step="any"></label>
+      <label>Dom – domyślna cena<input id="pDom" type="number" inputmode="decimal" step="any"></label>
+      <label>AC – domyślna cena<input id="pAc" type="number" inputmode="decimal" step="any"></label>
+      <label>DC – domyślna cena<input id="pDc" type="number" inputmode="decimal" step="any"></label>
       <label class="check full"><input type="checkbox" id="cGeo">Zapisuj lokalizację przy starcie ładowania</label>
       <h3 class="full formsec">Porównanie z autem spalinowym</h3>
-      <label>Spalanie (l/100 km)<input id="cIceL" type="number" inputmode="decimal" step="0.1" placeholder="np. 7"></label>
-      <label>Cena paliwa (zł/l)<input id="cIceP" type="number" inputmode="decimal" step="0.01" placeholder="np. 6,20"></label>
+      <label>Spalanie (l/100 km)<input id="cIceL" type="number" inputmode="decimal" step="any" placeholder="np. 7"></label>
+      <label>Cena paliwa (zł/l)<input id="cIceP" type="number" inputmode="decimal" step="any" placeholder="np. 6,20"></label>
     </div>
     <p class="hint" style="margin-top:10px">Pojemność baterii pozwala wyliczyć kWh z różnicy procentów i szacować ładowanie na żywo. Lokalizacja rozpoznaje Twoją stację i tworzy mapę miejsc ładowania – zostaje tylko na telefonie.</p>
     <h3 style="margin:24px 0 8px;font-size:18px">Kopia danych</h3>
@@ -534,7 +534,7 @@ function month(ym){const x=sum(S.filter(s=>s.start.startsWith(ym)));x.fee=feesIn
 function per100(){
   const o=S.filter(s=>s.odo!=null).sort((a,b)=>a.odo-b.odo);
   if(o.length<2)return null;const km=o.at(-1).odo-o[0].odo;if(km<=0)return null;
-  const x=sum(S.filter(s=>s.start>o[0].start&&s.start<=o.at(-1).start));
+  const x=sum(S.filter(s=>s.start>=o[0].start&&s.start<o.at(-1).start));
   const fee=monthsBetween(o[0].start.slice(0,7),o.at(-1).start.slice(0,7)).slice(1).reduce((a,m)=>a+feesIn(m),0);
   return {zl:(x.en+fee)/km*100,kwh:x.kwh/km*100};
 }
@@ -639,7 +639,7 @@ function renderHero(){
   hb.innerHTML=`<label class="slider"><span><b>Bateria teraz</b><b class="num" id="socV">${soc}%</b></span><input type="range" id="sSoc" min="0" max="100" value="${soc}" style="--p:${soc}%" aria-label="Bateria teraz w procentach"></label>
     <div class="extra"><label>Licznik (km)<input id="sOdo" type="number" inputmode="numeric" step="any" placeholder="${lastOdo!=null?'ost. '+lastOdo:'opcjonalnie'}"></label><p>${C.geo?'Temperatura i pogoda zapiszą się same przy starcie.':'Pogodę wpiszesz przy zapisie sesji.'}</p></div>
     <div class="strip" id="strip">${L.map(stripCard).join('')}<button class="st add" id="stripAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Dodaj stację</button></div>
-    <div class="acts">${t&&t.tariff==='dyn'?`<label class="nowprice">Cena teraz (taryfa dynamiczna)<input id="sPrice" type="number" inputmode="decimal" step="0.01" value="${t.price??''}" aria-label="Cena teraz zł za kWh"></label>`:''}
+    <div class="acts">${t&&t.tariff==='dyn'?`<label class="nowprice">Cena teraz (taryfa dynamiczna)<input id="sPrice" type="number" inputmode="decimal" step="any" value="${t.price??''}" aria-label="Cena teraz zł za kWh"></label>`:''}
     <button class="btn hot" id="btnStart">Start ładowania</button><button type="button" class="link" id="btnManual">lub dopisz zakończoną sesję</button></div>`;
   const r=$('sSoc');
   r.oninput=()=>{hb.dataset.soc=r.value;r.style.setProperty('--p',r.value+'%');$('socV').textContent=r.value+'%';$('dial').innerHTML=dial(+r.value,null,false,'bateria teraz')};
