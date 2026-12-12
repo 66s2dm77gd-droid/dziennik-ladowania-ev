@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Ładowanie EV">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
@@ -237,6 +237,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .icesave div{flex:1 1 9em;background:var(--hotsoft);color:var(--hotink);border-radius:14px;padding:12px 14px}
 .icesave strong{display:block;font-size:26px;line-height:1.1;font-stretch:75%;color:var(--ink)}
 .icesave span{font-size:13px;font-weight:700}
+.due{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);padding:14px 16px;margin-top:12px}
+.due.late{box-shadow:inset 0 0 0 2px var(--hot)}
+.due .ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--cobsoft);color:var(--cobink)}
+.due.late .ic{background:var(--hotsoft);color:var(--hotink)}
+.due .ic svg{width:22px;height:22px}
+.due .tx{flex:1;min-width:0}.due .tx b{display:block;font-size:16px}.due .tx span{font-size:14px;color:var(--mut)}
+.due.late .tx span{color:var(--hotink);font-weight:700}
+.due .row{flex:none;flex-direction:column;align-items:stretch;gap:6px}
 .icenow{margin:10px 2px 0;font-size:14px;color:var(--mut)}
 .icenow b{color:var(--hotink)}
 .split{display:flex;height:40px;border-radius:12px;overflow:hidden;gap:3px}
@@ -293,6 +301,7 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
   </div>
 
   <div class="wrap">
+    <div id="dueBox"></div>
     <div id="banner"></div>
     <div class="sec">
       <div class="sechead"><h2 id="monTitle">Ten miesiąc</h2><button class="link" data-go="stat">Statystyki</button></div>
@@ -445,6 +454,14 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
       <h3 class="full formsec">Porównanie z autem spalinowym</h3>
       <label>Spalanie (l/100 km)<input id="cIceL" type="number" inputmode="decimal" step="any" placeholder="np. 7"></label>
       <label>Cena paliwa (zł/l)<input id="cIceP" type="number" inputmode="decimal" step="any" placeholder="np. 6,20"></label>
+      <h3 class="full formsec">Terminy i przypomnienia</h3>
+      <label>Przegląd techniczny<input id="dPrzeglad" type="date"></label>
+      <label>Ubezpieczenie OC<input id="dOc" type="date"></label>
+      <label>Ubezpieczenie AC<input id="dAc" type="date"></label>
+      <label>Serwis – data<input id="dSerwis" type="date"></label>
+      <label class="full">Serwis – przy przebiegu (km, opcjonalnie)<input id="dSerwisKm" type="number" inputmode="numeric" step="any"></label>
+      <div class="full row"><button type="button" class="btn sm" id="btnIcsAll">Dodaj terminy do kalendarza</button></div>
+      <p class="hint full" style="margin:0">Na 30 dni przed terminem aplikacja pokaże przypomnienie na ekranie głównym. Kalendarz telefonu przypomni też, gdy aplikacja jest zamknięta – 14 dni i 1 dzień wcześniej.</p>
     </div>
     <p class="hint" style="margin-top:10px">Pojemność baterii pozwala wyliczyć kWh z różnicy procentów i szacować ładowanie na żywo. Lokalizacja rozpoznaje Twoją stację i tworzy mapę miejsc ładowania – zostaje tylko na telefonie.</p>
     <h3 style="margin:24px 0 8px;font-size:18px">Kopia danych</h3>
@@ -563,6 +580,38 @@ function renderIce(){
   </div>`;
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-openset]'))$('btnSet').click()});
+const DUE=[['przeglad','Przegląd techniczny','dPrzeglad'],['oc','Ubezpieczenie OC','dOc'],['ac','Ubezpieczenie AC','dAc'],['serwis','Serwis','dSerwis']];
+const CAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>';
+const dayDiff=d=>Math.round((new Date(d+'T12:00')-new Date(localISO(new Date()).slice(0,10)+'T12:00'))/864e5);
+const plDate=d=>`${+d.slice(8)} ${MG[+d.slice(5,7)-1]} ${d.slice(0,4)}`;
+function dueList(){
+  const D=C.due||{},out=[],odo=S.filter(s=>s.odo!=null).sort((a,b)=>b.odo-a.odo)[0]?.odo;
+  DUE.forEach(([k,label])=>{const d=D[k];if(!d)return;const n=dayDiff(d);if(n<=30)out.push({k,label,n,txt:n<0?`po terminie ${-n} ${-n===1?'dzień':'dni'}`:n===0?'dziś':n===1?'jutro':`za ${n} dni · ${plDate(d)}`})});
+  if(D.serwisKm&&odo!=null&&D.serwisKm-odo<=1000&&!out.some(x=>x.k==='serwis')){const r=D.serwisKm-odo;out.push({k:'serwis',label:'Serwis',n:r<0?-1:31,txt:r<0?`przebieg przekroczony o ${fmt(-r,0)} km`:`za ${fmt(r,0)} km (przy ${fmt(D.serwisKm,0)} km)`})}
+  return out.sort((a,b)=>a.n-b.n);
+}
+function renderDue(){
+  const L=dueList();
+  $('dueBox').innerHTML=L.map(x=>`<div class="due ${x.n<0?'late':''}"><span class="ic">${CAL}</span><span class="tx"><b>${x.label}</b><span>${x.txt}</span></span>
+    <span class="row"><button class="btn sm" data-done="${x.k}">Odnowione</button>${C.due?.[x.k]?`<button class="link" data-ics="${x.k}" style="font-size:14px">Do kalendarza</button>`:''}</span></div>`).join('');
+}
+function ics(keys){
+  const D=C.due||{},car=C.name?` – ${C.name}`:'',st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const ev=keys.filter(k=>D[k]).map(k=>{const l=DUE.find(x=>x[0]===k)[1],d=D[k].replace(/-/g,''),nx=new Date(D[k]+'T12:00');nx.setDate(nx.getDate()+1);
+    return ['BEGIN:VEVENT',`UID:${k}-${d}@ladowanie-ev`,`DTSTAMP:${st}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${localISO(nx).slice(0,10).replace(/-/g,'')}`,`SUMMARY:${l}${car}`,
+      'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${l} za 14 dni`,'TRIGGER:-P13DT15H','END:VALARM',
+      'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${l} jutro`,'TRIGGER:-PT15H','END:VALARM','END:VEVENT'].join('\r\n')});
+  if(!ev.length){toast('Najpierw wpisz daty w Ustawieniach');return}
+  dl(`terminy-${keys.length===1?keys[0]:'auto'}.ics`,['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ladowanie EV//PL','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n')+'\r\n','text/calendar',true);
+}
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-done]'),c=e.target.closest('[data-ics]');
+  if(d){const k=d.dataset.done;C.due=C.due||{};const old=C.due[k];
+    if(old){const n=new Date(old+'T12:00');n.setFullYear(n.getFullYear()+1);if(n<new Date())n.setFullYear(new Date().getFullYear()+1);C.due[k]=localISO(n).slice(0,10)}
+    if(k==='serwis'&&C.due.serwisKm){C.due.serwisKm=null}
+    save(K.c,C);renderDue();toast(C.due[k]?`Następny termin: ${plDate(C.due[k])}`:'Zapisano – wpisz nowy przebieg serwisu w Ustawieniach')}
+  if(c)ics([c.dataset.ics]);
+});
 function stStats(t){const x=sum(S.filter(s=>s.stationId===t.id));x.avg=x.kwh?x.en/x.kwh:null;return x}
 function subCheck(t,ym=curYM()){
   const x=sum(S.filter(s=>s.stationId===t.id&&s.start.startsWith(ym)));
@@ -675,7 +724,7 @@ $('banner').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');
   const d=new Date(),pm=new Date(d.getFullYear(),d.getMonth()-1,1);
   P={m:b.dataset.rep,y:pm.getFullYear(),i:b.dataset.rep==='q'?Math.floor(pm.getMonth()/3):pm.getMonth(),from:P.from,to:P.to};fitNext=true;view('map')});
 function renderNow(){
-  renderHero();renderBanner();
+  renderHero();renderDue();renderBanner();
   const ym=curYM(),m=month(ym),p=per100();
   $('monTitle').textContent=cap1(MF[+ym.slice(5)-1]);
   $('figNow').innerHTML=`<div><span>Energia</span><strong class="num">${fmt(m.kwh,0)}</strong><em>kWh · ${m.n} ${nses(m.n)}</em></div>
@@ -1036,14 +1085,16 @@ $('btnDelSt').addEventListener('click',()=>{const b=$('btnDelSt');if(!b.dataset.
 $('dlgSt').addEventListener('close',()=>{delete $('btnDelSt').dataset.sure;$('btnDelSt').textContent='Usuń stację'});
 
 // ---------- ustawienia ----------
-$('btnSet').onclick=()=>{$('cName').value=C.name||'';$('cCap').value=C.cap??'';$('pDom').value=C.dom??'';$('pAc').value=C.ac??'';$('pDc').value=C.dc??'';$('cGeo').checked=!!C.geo;$('cIceL').value=C.iceL??'';$('cIceP').value=C.iceP??'';$('dlgSet').showModal()};
+$('btnSet').onclick=()=>{$('cName').value=C.name||'';$('cCap').value=C.cap??'';$('pDom').value=C.dom??'';$('pAc').value=C.ac??'';$('pDc').value=C.dc??'';$('cGeo').checked=!!C.geo;$('cIceL').value=C.iceL??'';$('cIceP').value=C.iceP??'';const D=C.due||{};DUE.forEach(([k,,id])=>$(id).value=D[k]||'');$('dSerwisKm').value=D.serwisKm??'';$('dlgSet').showModal()};
+['dPrzeglad','dOc','dAc','dSerwis','dSerwisKm'].forEach(id=>$(id).addEventListener('change',()=>{C.due=C.due||{};DUE.forEach(([k,,i])=>C.due[k]=$(i).value||null);C.due.serwisKm=num($('dSerwisKm').value);save(K.c,C);render();toast('Zapisano termin')}));
+$('btnIcsAll').onclick=()=>ics(DUE.map(x=>x[0]));
 ['cName','cCap','pDom','pAc','pDc','cGeo','cIceL','cIceP'].forEach(id=>$(id).addEventListener('change',()=>{
   Object.assign(C,{name:$('cName').value.trim(),cap:num($('cCap').value),dom:num($('pDom').value),ac:num($('pAc').value),dc:num($('pDc').value),geo:$('cGeo').checked,iceL:num($('cIceL').value),iceP:num($('cIceP').value)});save(K.c,C);render();toast('Zapisano');
 }));
 const COLS=['start','end','station','place','socFrom','socTo','kwh','price','cost','odo','temp','wx','lat','lon','note'];
 const csv=()=>[COLS.join(';'),...sorted().map(s=>COLS.map(k=>{const v=k==='cost'?cost(s):k==='station'?(stOf(s.stationId)?.name||s.loc):s[k];return v==null?'':typeof v==='number'?String(v).replace('.',','):'"'+String(v).replace(/"/g,'""')+'"'}).join(';'))].join('\n');
-function dl(name,text,type){
-  const blob=new Blob(['\ufeff'+text],{type});
+function dl(name,text,type,noBom){
+  const blob=new Blob([(noBom?'':'\ufeff')+text],{type});
   try{const f=new File([blob],name,{type});
     if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(()=>toast('Zapisano: '+name)).catch(e=>{if(e.name!=='AbortError')toast('Nie udało się udostępnić pliku')});return}
   }catch(e){}
