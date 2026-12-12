@@ -231,6 +231,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .bar>span:last-child{text-align:right;font-size:16px}
 .lg{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mut);margin-top:4px}
 .lg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.icecmp{display:grid;gap:10px;background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);padding:16px}
+.icecmp .bar{grid-template-columns:5.4em minmax(0,1fr) 6.4em}
+.icesave{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.icesave div{flex:1 1 9em;background:var(--hotsoft);color:var(--hotink);border-radius:14px;padding:12px 14px}
+.icesave strong{display:block;font-size:26px;line-height:1.1;font-stretch:75%;color:var(--ink)}
+.icesave span{font-size:13px;font-weight:700}
+.icenow{margin:10px 2px 0;font-size:14px;color:var(--mut)}
+.icenow b{color:var(--hotink)}
 .split{display:flex;height:40px;border-radius:12px;overflow:hidden;gap:3px}
 .split i{display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:14px}
 
@@ -289,6 +297,7 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
     <div class="sec">
       <div class="sechead"><h2 id="monTitle">Ten miesiąc</h2><button class="link" data-go="stat">Statystyki</button></div>
       <div class="figs" id="figNow"></div>
+      <p class="icenow" id="iceNow" hidden></p>
     </div>
     <div class="sec">
       <div class="sechead"><h2>Ostatnie ładowania</h2><button class="link" data-go="hist">Wszystkie</button></div>
@@ -349,6 +358,7 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
   <div class="wrap">
     <div class="pagehead"><h1>Statystyki</h1><p>Wszystkie koszty liczone razem z abonamentami.</p></div>
     <div class="sec"><div class="figs" id="figAll"></div></div>
+    <div class="sec"><div class="sechead"><h2>Elektryk kontra spalinowy</h2></div><div id="iceBox"></div></div>
     <div class="sec"><div class="sechead"><h2>Gdzie ładujesz</h2><button class="link" data-go="map">Mapa miejsc</button></div><div id="splitBox"></div></div>
     <div class="sec"><div class="sechead"><h2>Koszt miesięcznie</h2></div><div class="bars" id="barsCost"></div></div>
     <div class="sec"><div class="sechead"><h2>Energia miesięcznie</h2></div><div class="bars" id="barsKwh"></div></div>
@@ -432,6 +442,9 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
       <label>AC – domyślna cena<input id="pAc" type="number" inputmode="decimal" step="0.01"></label>
       <label>DC – domyślna cena<input id="pDc" type="number" inputmode="decimal" step="0.01"></label>
       <label class="check full"><input type="checkbox" id="cGeo">Zapisuj lokalizację przy starcie ładowania</label>
+      <h3 class="full formsec">Porównanie z autem spalinowym</h3>
+      <label>Spalanie (l/100 km)<input id="cIceL" type="number" inputmode="decimal" step="0.1" placeholder="np. 7"></label>
+      <label>Cena paliwa (zł/l)<input id="cIceP" type="number" inputmode="decimal" step="0.01" placeholder="np. 6,20"></label>
     </div>
     <p class="hint" style="margin-top:10px">Pojemność baterii pozwala wyliczyć kWh z różnicy procentów i szacować ładowanie na żywo. Lokalizacja rozpoznaje Twoją stację i tworzy mapę miejsc ładowania – zostaje tylko na telefonie.</p>
     <h3 style="margin:24px 0 8px;font-size:18px">Kopia danych</h3>
@@ -525,6 +538,31 @@ function per100(){
   const fee=monthsBetween(o[0].start.slice(0,7),o.at(-1).start.slice(0,7)).slice(1).reduce((a,m)=>a+feesIn(m),0);
   return {zl:(x.en+fee)/km*100,kwh:x.kwh/km*100};
 }
+function iceCmp(){
+  const p=per100();if(!p||!(C.iceL>0)||!(C.iceP>0))return null;
+  const ice=C.iceL*C.iceP,o=S.filter(s=>s.odo!=null).sort((a,b)=>a.odo-b.odo),km=o.at(-1).odo-o[0].odo,ym=curYM();
+  const before=o.filter(s=>s.start.slice(0,7)<ym).at(-1),inM=o.filter(s=>s.start.startsWith(ym));
+  const mkm=inM.length?inM.at(-1).odo-(before?before.odo:inM[0].odo):0;
+  return {ev:p.zl,ice,d:ice-p.zl,km,tot:km*(ice-p.zl)/100,mkm,mon:mkm*(ice-p.zl)/100};
+}
+function renderIce(){
+  const x=iceCmp(),box=$('iceBox');
+  $('iceNow').hidden=!x;if(x)$('iceNow').innerHTML=x.d>=0?`Na 100 km wydajesz <b>${fmt(x.d,1)} zł mniej</b> niż autem spalinowym.`:`Na 100 km wydajesz ${fmt(-x.d,1)} zł więcej niż autem spalinowym.`;
+  if(!box)return;
+  if(!per100()){box.innerHTML='<div class="list"><div class="empty">Wpisuj stan licznika przy ładowaniu – po dwóch wpisach pokażę porównanie.</div></div>';return}
+  if(!x){box.innerHTML='<div class="list"><div class="empty">Podaj spalanie i cenę paliwa auta spalinowego.<br><button class="btn sm" style="margin-top:10px" data-openset>Ustaw porównanie</button></div></div>';return}
+  const mx=Math.max(x.ev,x.ice,1);
+  box.innerHTML=`<div class="icecmp">
+    <div class="bar"><span>Elektryk</span><span class="tr"><i style="width:${x.ev/mx*100}%;background:var(--cobink)"></i></span><span class="num">${fmt(x.ev,1)} zł</span></div>
+    <div class="bar"><span>Spalinowy</span><span class="tr"><i style="width:${x.ice/mx*100}%;background:var(--mut)"></i></span><span class="num">${fmt(x.ice,1)} zł</span></div>
+    <p class="hint" style="margin:0">Koszt przejechania 100 km. Spalinowy: ${fmt(C.iceL,1)} l × ${fmt(C.iceP,2)} zł/l.</p>
+  </div>
+  <div class="icesave">
+    <div><span>${x.tot>=0?'Zaoszczędzone':'Dopłacone'} łącznie</span><strong class="num">${fmt(Math.abs(x.tot),0)} zł</strong><span>na ${fmt(x.km,0)} km</span></div>
+    ${x.mkm>0?`<div><span>W tym miesiącu</span><strong class="num">${fmt(Math.abs(x.mon),0)} zł</strong><span>na ${fmt(x.mkm,0)} km${x.mon<0?' (dopłata)':''}</span></div>`:''}
+  </div>`;
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-openset]'))$('btnSet').click()});
 function stStats(t){const x=sum(S.filter(s=>s.stationId===t.id));x.avg=x.kwh?x.en/x.kwh:null;return x}
 function subCheck(t,ym=curYM()){
   const x=sum(S.filter(s=>s.stationId===t.id&&s.start.startsWith(ym)));
@@ -643,6 +681,7 @@ function renderNow(){
   $('figNow').innerHTML=`<div><span>Energia</span><strong class="num">${fmt(m.kwh,0)}</strong><em>kWh · ${m.n} ${nses(m.n)}</em></div>
     <div><span>Koszt</span><strong class="num">${fmt(m.total,0)}</strong><em>zł${m.fee?`<br>w tym abon. ${fmt(m.fee,0)}`:''}</em></div>
     <div><span>${p?'Na 100 km':'Średnio'}</span><strong class="num">${p?fmt(p.zl,1):(m.kwh?fmt(m.total/m.kwh,2):'–')}</strong><em>${p?'zł':'zł/kWh'}</em></div>`;
+  renderIce();
   const R=sorted().slice(0,3);
   $('recent').innerHTML=R.length?R.map(sessRow).join(''):'<li class="empty">Tu pojawią się Twoje ładowania.</li>';
 }
@@ -684,6 +723,7 @@ function renderStat(){
   $('figAll').innerHTML=`<div><span>Energia</span><strong class="num">${fmt(tot.kwh,0)}</strong><em>kWh · ${tot.n} ${nses(tot.n)}</em></div>
     <div><span>Koszt</span><strong class="num">${fmt(tot.total,0)}</strong><em>zł · ${tot.kwh?fmt(tot.total/tot.kwh,2):'–'} zł/kWh</em></div>
     <div><span>Na 100 km</span><strong class="num">${p?fmt(p.zl,1):'–'}</strong><em>${p?`zł · ${fmt(p.kwh,1)} kWh`:'wpisuj stan licznika'}</em></div>`;
+  renderIce();
   const by={dom:0,ac:0,dc:0};S.forEach(s=>by[s.place]=(by[s.place]||0)+(s.kwh||0));const b=by.dom+by.ac+by.dc;
   const col={dom:'var(--ink)',ac:'var(--cobink)',dc:'var(--hot)'};
   $('splitBox').innerHTML=b?`<div class="split">${['dom','ac','dc'].filter(k=>by[k]).map(k=>`<i style="flex:${by[k]};background:${col[k]};${k==='dom'?'color:var(--bg)':''}">${by[k]/b>.12?PL[k]+' '+fmt(by[k]/b*100,0)+'%':''}</i>`).join('')}</div>
@@ -996,9 +1036,9 @@ $('btnDelSt').addEventListener('click',()=>{const b=$('btnDelSt');if(!b.dataset.
 $('dlgSt').addEventListener('close',()=>{delete $('btnDelSt').dataset.sure;$('btnDelSt').textContent='Usuń stację'});
 
 // ---------- ustawienia ----------
-$('btnSet').onclick=()=>{$('cName').value=C.name||'';$('cCap').value=C.cap??'';$('pDom').value=C.dom??'';$('pAc').value=C.ac??'';$('pDc').value=C.dc??'';$('cGeo').checked=!!C.geo;$('dlgSet').showModal()};
-['cName','cCap','pDom','pAc','pDc','cGeo'].forEach(id=>$(id).addEventListener('change',()=>{
-  Object.assign(C,{name:$('cName').value.trim(),cap:num($('cCap').value),dom:num($('pDom').value),ac:num($('pAc').value),dc:num($('pDc').value),geo:$('cGeo').checked});save(K.c,C);render();toast('Zapisano');
+$('btnSet').onclick=()=>{$('cName').value=C.name||'';$('cCap').value=C.cap??'';$('pDom').value=C.dom??'';$('pAc').value=C.ac??'';$('pDc').value=C.dc??'';$('cGeo').checked=!!C.geo;$('cIceL').value=C.iceL??'';$('cIceP').value=C.iceP??'';$('dlgSet').showModal()};
+['cName','cCap','pDom','pAc','pDc','cGeo','cIceL','cIceP'].forEach(id=>$(id).addEventListener('change',()=>{
+  Object.assign(C,{name:$('cName').value.trim(),cap:num($('cCap').value),dom:num($('pDom').value),ac:num($('pAc').value),dc:num($('pDc').value),geo:$('cGeo').checked,iceL:num($('cIceL').value),iceP:num($('cIceP').value)});save(K.c,C);render();toast('Zapisano');
 }));
 const COLS=['start','end','station','place','socFrom','socTo','kwh','price','cost','odo','temp','wx','lat','lon','note'];
 const csv=()=>[COLS.join(';'),...sorted().map(s=>COLS.map(k=>{const v=k==='cost'?cost(s):k==='station'?(stOf(s.stationId)?.name||s.loc):s[k];return v==null?'':typeof v==='number'?String(v).replace('.',','):'"'+String(v).replace(/"/g,'""')+'"'}).join(';'))].join('\n');
