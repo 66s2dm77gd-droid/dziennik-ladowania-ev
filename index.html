@@ -475,7 +475,7 @@ fieldset{border:0;padding:14px;margin:0;border-radius:14px;background:var(--bg)}
     <h3 style="margin:24px 0 8px;font-size:18px">Instalacja</h3>
     <p class="hint" id="installHint">Android (Chrome): menu ⋮ → „Zainstaluj aplikację”. iPhone (Safari): Udostępnij → „Do ekranu początkowego”.</p>
     <button type="button" class="btn hot" id="btnInstall" style="margin-top:12px" hidden>Zainstaluj aplikację</button>
-    <p class="hint" style="margin-top:18px">Mapa: © współtwórcy OpenStreetMap. Stacje publiczne i ceny: EIPA – Ewidencja Infrastruktury Paliw Alternatywnych (UDT), odświeżane codziennie; zapasowo OpenStreetMap. Ceny dotyczą ładowania bez umowy z operatorem. Pogoda: Open-Meteo.com.</p>
+    <p class="hint" style="margin-top:18px">Autor: Karol Kozak.<br>Mapa: © współtwórcy OpenStreetMap. Stacje publiczne i ceny: EIPA – Ewidencja Infrastruktury Paliw Alternatywnych (UDT)<span id="eipaStamp"></span>; zapasowo OpenStreetMap. Ceny dotyczą ładowania bez umowy z operatorem. Pogoda: Open-Meteo.com.</p>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -912,7 +912,7 @@ function loadEipa(){
       pubCache.set('e'+g('id'),{src:'eipa',id:'e'+g('id'),lat:g('lat'),lon:g('lon'),name:g('name')||'Stacja ładowania',op:g('op'),addr:[g('addr'),g('city')].filter(Boolean).join(', '),
         ac,dc,power:Math.max(ac,dc)||null,place,n:g('n'),con:g('con'),acP:[g('acMin'),g('acMax')],dcP:[g('dcMin'),g('dcMax')],note:g('note'),
         price:place==='dc'?(g('dcMin')??g('acMin')):(g('acMin')??g('dcMin')),sockets:[]})});
-    eipa={date:d.generated};return eipa}).catch(()=>null);
+    eipa={date:d.generated};const st=$('eipaStamp');if(st&&d.generated)st.textContent=', stan na '+plDate(d.generated.slice(0,10));return eipa}).catch(()=>null);
   return eipaTry;
 }
 async function loadPub(){
@@ -1085,7 +1085,7 @@ $('btnDelSt').addEventListener('click',()=>{const b=$('btnDelSt');if(!b.dataset.
 $('dlgSt').addEventListener('close',()=>{delete $('btnDelSt').dataset.sure;$('btnDelSt').textContent='Usuń stację'});
 
 // ---------- ustawienia ----------
-$('btnSet').onclick=()=>{$('cName').value=C.name||'';$('cCap').value=C.cap??'';$('pDom').value=C.dom??'';$('pAc').value=C.ac??'';$('pDc').value=C.dc??'';$('cGeo').checked=!!C.geo;$('cIceL').value=C.iceL??'';$('cIceP').value=C.iceP??'';const D=C.due||{};DUE.forEach(([k,,id])=>$(id).value=D[k]||'');$('dSerwisKm').value=D.serwisKm??'';$('dlgSet').showModal()};
+$('btnSet').onclick=()=>{$('cName').value=C.name||'';$('cCap').value=C.cap??'';$('pDom').value=C.dom??'';$('pAc').value=C.ac??'';$('pDc').value=C.dc??'';$('cGeo').checked=!!C.geo;$('cIceL').value=C.iceL??'';$('cIceP').value=C.iceP??'';const D=C.due||{};DUE.forEach(([k,,id])=>$(id).value=D[k]||'');$('dSerwisKm').value=D.serwisKm??'';$('dlgSet').showModal();loadEipa()};
 ['dPrzeglad','dOc','dAc','dSerwis','dSerwisKm'].forEach(id=>$(id).addEventListener('change',()=>{C.due=C.due||{};DUE.forEach(([k,,i])=>C.due[k]=$(i).value||null);C.due.serwisKm=num($('dSerwisKm').value);save(K.c,C);render();toast('Zapisano termin')}));
 $('btnIcsAll').onclick=()=>ics(DUE.map(x=>x[0]));
 ['cName','cCap','pDom','pAc','pDc','cGeo','cIceL','cIceP'].forEach(id=>$(id).addEventListener('change',()=>{

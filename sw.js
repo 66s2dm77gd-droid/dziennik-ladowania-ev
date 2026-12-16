@@ -1,5 +1,5 @@
 // Prosty service worker: aplikacja działa offline (np. w garażu bez zasięgu).
-const CACHE = 'ev-ladowanie-v14';
+const CACHE = 'ev-ladowanie-v15';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'leaflet.js', 'leaflet.css'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
