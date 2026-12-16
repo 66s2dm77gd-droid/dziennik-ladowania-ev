@@ -202,7 +202,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .pop .p{font-size:20px;margin:6px 0 0;display:block}
 .mapwrap.popup .mapctl,.mapwrap.popup .mapmsg{opacity:0;pointer-events:none}
 .mapctl,.mapmsg{transition:opacity .15s}
-.pop button{margin-top:10px;width:100%}
+.pop button,.pop a.btn{margin-top:10px;width:100%}
+.pop a.btn,a.iconbtn{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.pop a.btn svg{width:18px;height:18px}
+.pop .navalt{display:block;margin-top:8px;text-align:center;color:var(--mut);font-size:13px}
+.pop .navalt a{color:var(--cobink);font-weight:700}
+a.iconbtn svg,.iconbtn svg{width:22px;height:22px}
 .leaflet-control-attribution{font-size:10px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
 :root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
@@ -524,6 +529,12 @@ async function fetchWx(p,when){try{
   if(h.temperature_2m[k]==null)return null;return {t:Math.round(h.temperature_2m[k]*10)/10,c:wxOf(h.weather_code[k])};
 }catch(e){return null}}
 const wxTxt=s=>[s.temp!=null?fmt(s.temp,0)+'°C':'',WX[s.wx]||''].filter(Boolean).join(' · ');
+const NAVI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8z"/></svg>';
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const navUrl=(lat,lon,k)=>{const ll=`${lat},${lon}`;
+  return k==='waze'?`https://waze.com/ul?ll=${ll}&navigate=yes`:k==='google'?`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`:`https://maps.apple.com/?daddr=${ll}&dirflg=d`};
+function navHtml(lat,lon){const main=IOS?'apple':'google',alt=IOS?['google','Google Maps']:['apple','Mapy Apple'];
+  return `<a class="btn sm" href="${navUrl(lat,lon,main)}" target="_blank" rel="noopener">${NAVI}Prowadź</a><span class="navalt">albo <a href="${navUrl(lat,lon,alt[0])}" target="_blank" rel="noopener">${alt[1]}</a> · <a href="${navUrl(lat,lon,'waze')}" target="_blank" rel="noopener">Waze</a></span>`}
 const PINI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 
 // migracja: stacje z dotychczasowych miejsc
@@ -760,7 +771,7 @@ function renderSt(){
     return `<article class="stcard ${esc(t.place)}"><header><div><div class="tags"><span class="kind ${esc(t.place)}">${PLL[t.place]}</span>${t.power?`<span class="chip">${fmt(t.power,0)} kW</span>`:''}${t.tariff==='dyn'?'<span class="chip dyn">dynamiczna</span>':''}</div>
       <h3 style="margin-top:8px">${esc(t.name)}</h3>${t.addr?`<div class="addr">${esc(t.addr)}</div>`:''}
       <div class="geo" style="margin-top:4px">${PINI}${t.lat!=null?'na mapie':'bez lokalizacji'}</div></div>
-      <div class="row" style="flex-wrap:nowrap"><button class="iconbtn" data-fav="${esc(t.id)}" aria-pressed="${!!t.fav}" aria-label="Ulubiona"><svg viewBox="0 0 24 24" fill="${t.fav?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>
+      <div class="row" style="flex-wrap:nowrap">${t.lat!=null?`<a class="iconbtn" href="${navUrl(t.lat,t.lon,IOS?'apple':'google')}" target="_blank" rel="noopener" aria-label="Prowadź do stacji">${NAVI}</a>`:''}<button class="iconbtn" data-fav="${esc(t.id)}" aria-pressed="${!!t.fav}" aria-label="Ulubiona"><svg viewBox="0 0 24 24" fill="${t.fav?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>
       <button class="iconbtn" data-edit="${esc(t.id)}" aria-label="Edytuj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div></header>
       <div class="kv"><div>${t.tariff==='dyn'?'Ostatnia cena':'Cena'}<b class="num">${t.price!=null?fmt(t.price,2):'–'}</b>zł/kWh</div><div>Średnio płacisz<b class="num">${x.avg==null?'–':fmt(x.avg,2)}</b>zł/kWh</div><div>Łącznie<b class="num">${fmt(x.kwh,0)}</b>kWh · ${x.n} ${nses(x.n)}</div></div>${sub}</article>`}).join('')
     :'<div class="list"><div class="empty">Dodaj stacje, na których ładujesz najczęściej – dom, pracę, ulubiony hub DC. Publiczne znajdziesz na mapie.</div></div>';
@@ -875,7 +886,7 @@ function drawMine(){
   const busy=new Set(repPlaces.filter(p=>p.st&&p.lat!=null).map(p=>p.st));
   T.filter(t=>t.lat!=null&&!busy.has(t.id)).forEach(t=>{
     L.marker([t.lat,t.lon],{icon:L.divIcon({className:'',html:`<div class="pin ${esc(t.place)}">${BOLT}</div>`,iconSize:[34,34],iconAnchor:[17,17]}),zIndexOffset:500})
-     .bindPopup(`<div class="pop"><span class="kind ${esc(t.place)}">${PLL[t.place]}</span><b>${esc(t.name)}</b><span class="m">${esc(t.addr||'Twoja stacja')}</span><span class="p num">${t.price!=null?fmt(t.price,2)+' zł/kWh':''}</span><button class="btn sm" data-edst="${esc(t.id)}">Edytuj stację</button></div>`).addTo(LY.mine);
+     .bindPopup(`<div class="pop"><span class="kind ${esc(t.place)}">${PLL[t.place]}</span><b>${esc(t.name)}</b><span class="m">${esc(t.addr||'Twoja stacja')}</span><span class="p num">${t.price!=null?fmt(t.price,2)+' zł/kWh':''}</span>${navHtml(t.lat,t.lon)}<button class="btn sm" data-edst="${esc(t.id)}">Edytuj stację</button></div>`).addTo(LY.mine);
   });
 }
 function drawRep(){
@@ -883,7 +894,7 @@ function drawRep(){
   const pts=repPlaces.filter(p=>p.lat!=null);const max=Math.max(1,...pts.map(p=>p.n));
   pts.forEach(p=>{const s=Math.round(30+Math.sqrt(p.n/max)*36);
     L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<div class="bub" style="width:${s}px;height:${s}px">${p.n}</div>`,iconSize:[s,s],iconAnchor:[s/2,s/2]}),zIndexOffset:1000})
-     .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><span class="m">${p.n} ${nses(p.n)} · ${fmt(p.kwh,0)} kWh · ${fmt(p.en,2)} zł</span></div>`).addTo(LY.rep)});
+     .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><span class="m">${p.n} ${nses(p.n)} · ${fmt(p.kwh,0)} kWh · ${fmt(p.en,2)} zł</span>${navHtml(p.lat,p.lon)}</div>`).addTo(LY.rep)});
   if(fitNext&&pts.length&&curView==='map'){fitNext=false;
     if(pts.length===1)map.setView([pts[0].lat,pts[0].lon],14);else map.fitBounds(pts.map(p=>[p.lat,p.lon]),{padding:[50,50],maxZoom:15})}
 }
@@ -956,12 +967,14 @@ function pubPopup(p){
      ${p.acP[0]!=null||p.dcP[0]!=null?`<span class="p num">${[p.dcP[0]!=null?'DC '+rng(p.dcP):'',p.acP[0]!=null?'AC '+rng(p.acP):''].filter(Boolean).join(' · ')} zł/kWh</span>`:'<span class="m" style="display:block;margin-top:4px">Operator nie podał ceny</span>'}
      ${p.note?`<span class="m" style="display:block">${esc(p.note)}</span>`:''}
      <span class="m" style="display:block">Ceny bez umowy z operatorem · EIPA${d?', '+d.toLocaleDateString('pl-PL'):''}</span>
+     ${navHtml(p.lat,p.lon)}
      ${mine?`<button class="btn sm" data-edst="${esc(mine.id)}">Twoja stacja – edytuj</button>`:`<button class="btn sm hot" data-addpub="${esc(p.id)}">Dodaj do moich stacji</button>`}</div>`}
   return `<div class="pop"><span class="tags"><span class="kind ${p.place}">${p.place==='dc'?'DC':'AC'}</span>${p.power?`<span class="chip">do ${fmt(p.power,0)} kW</span>`:''}</span>
    <b>${esc(p.name)}</b><span class="m">${esc([p.op!==p.name?p.op:'',p.addr].filter(Boolean).join(' · '))}</span>
    ${p.sockets.length?`<span class="m" style="display:block;margin-top:4px">Złącza: ${esc(p.sockets.join(', '))}</span>`:''}
    ${p.price!=null?`<span class="p num">${fmt(p.price,2)} zł/kWh</span><span class="m">cena z OpenStreetMap – może być nieaktualna</span>`:(p.charge?`<span class="m" style="display:block;margin-top:4px">Opłata: ${esc(p.charge)}</span>`:p.fee==='no'?'<span class="m" style="display:block;margin-top:4px">Bezpłatna</span>':'')}
    ${p.hours?`<span class="m" style="display:block">Godziny: ${esc(p.hours)}</span>`:''}
+   ${navHtml(p.lat,p.lon)}
    ${mine?`<button class="btn sm" data-edst="${esc(mine.id)}">Twoja stacja – edytuj</button>`:`<button class="btn sm hot" data-addpub="${esc(p.id)}">Dodaj do moich stacji</button>`}</div>`;
 }
 document.addEventListener('click',e=>{
