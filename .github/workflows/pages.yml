@@ -37,13 +37,14 @@ jobs:
       - name: Pobierz stacje z EIPA
         env:
           EIPA_KEY: ${{ secrets.EIPA_KEY }}
-          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
-          if python3 tools/eipa_build.py _site/data/eipa.json; then
+          # Serwer UDT bywa niedostępny z serwerów GitHuba (poza Polską) –
+          # wtedy publikujemy migawkę danych zapisaną w repozytorium.
+          if timeout 150 python3 tools/eipa_build.py _site/data/eipa.json; then
             echo "Dane EIPA świeże."
           else
-            echo "::warning::EIPA niedostępna – zostawiam poprzednie dane."
-            curl -fsSL "$PAGES_URL/data/eipa.json" -o _site/data/eipa.json || rm -f _site/data/eipa.json
+            echo "::warning::EIPA niedostępna – używam migawki z repozytorium."
+            cp data/eipa.json _site/data/eipa.json
           fi
 
       - uses: actions/upload-pages-artifact@v3
